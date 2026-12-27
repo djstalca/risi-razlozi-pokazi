@@ -166,12 +166,16 @@
 .memberRow input{min-width:0;min-height:40px;padding:8px 10px}
 .memberRemove{min-width:36px;width:36px;min-height:36px;padding:0;font-size:20px;line-height:1}
 .presenterChip{
-  display:inline-flex;align-items:center;justify-content:center;gap:4px;
-  margin:0 auto 8px;padding:7px 11px;border-radius:999px;
-  background:#15171c;border:1px solid var(--line);font-size:12px;color:var(--muted)
+  display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;
+  width:fit-content;max-width:100%;margin:0 auto 8px;padding:6px 12px;border-radius:14px;
+  background:#29240f;border:1px solid #665825;font-size:14px;font-weight:700;color:var(--text)
 }
-.presenterChip strong{color:var(--text)}
-.presenterLine{display:block;margin-top:2px;color:var(--muted);font-size:11px;font-weight:800}
+.presenterChip strong{color:var(--accent);font-size:20px;overflow-wrap:anywhere}
+.turnSummary .presenterName{color:var(--accent);font-size:22px}
+.turnLabel{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.difficultyCard h1,.challengeMeta,.stageEyebrow{overflow-wrap:anywhere}
+.canvasBar .presenterChip{margin:0;padding:4px 8px;font-size:12px}
+.canvasBar .presenterChip strong{font-size:16px}
 
 .settingRow{
   display:grid;

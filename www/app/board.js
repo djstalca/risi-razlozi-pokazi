@@ -223,7 +223,10 @@ function renderBoard(app){
  </section>
  <section class="card turnCard" style="--active-team-color:${teamColor(state.current)}">
   <div class="turnSummary">
-   <div><span class="turnLabel">${animating?'Premik poteka':'Na potezi'}</span><strong>${esc(t.name)}</strong>${presenter?`<span class="presenterLine">Podaja: ${esc(presenter)}</span>`:''}</div>
+   <div>
+    <span class="turnLabel">${animating?'Premik poteka':'Na vrsti'}${presenter?` · ${esc(t.name)}`:''}</span>
+    <strong class="${presenter?'presenterName':''}">${esc(presenter||t.name)}</strong>
+   </div>
    <div class="badge">${meta.icon} ${mode}</div>
   </div>
   <button class="primary turnAction" onclick="prepareRound()" ${animating?'disabled':''}>${animating?'PREMIK ...':'IZBERI TEŽAVNOST'}</button>

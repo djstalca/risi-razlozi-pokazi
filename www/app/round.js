@@ -1,12 +1,15 @@
+function presenterHtml(presenter){
+ return presenter?`<div class="presenterChip">Na vrsti <strong>${esc(presenter)}</strong></div>`:'';
+}
 function renderPrep(app){
  app.className='app stageApp';
  const t=state.teams[state.current],mode=modeForPosition(t.pos),meta=modeMeta(mode),presenter=teamPresenter(t);
  app.innerHTML=`
  ${gameTopbar(`<span class="badge compactModeBadge">${meta.icon} ${mode}</span>`)}
  <section class="card center stageCard difficultyCard">
-  <div class="stageEyebrow">Na potezi</div>
+  <div class="stageEyebrow">${presenter?'Ekipa na potezi':'Na vrsti'}</div>
   <h1>${esc(t.name)}</h1>
-  ${presenter?`<div class="presenterChip">🎙️ Podaja: <strong>${esc(presenter)}</strong></div>`:''}
+  ${presenterHtml(presenter)}
   <p class="muted">Koliko tvegate v tej rundi?</p>
   <div class="difficultyGrid">
    <button class="success diffButton" onclick="chooseDifficulty(3)"><b>3</b><span>LAHKA</span></button>
@@ -102,7 +105,7 @@ function renderChallenge(app){
  ${gameTopbar(state.openRound?`<span class="badge openBadge">OPEN RUNDA</span>`:'')}
  <section class="card center challengeCard">
   <div class="challengeMeta">${esc(team.name)} · ${meta.icon} ${c.mode} · ${pointsLabel}</div>
-  ${presenter?`<div class="presenterChip challengePresenter">🎙️ Podaja: <strong>${esc(presenter)}</strong></div>`:''}
+  ${presenterHtml(presenter)}
   ${state.openRound?`<div class="badge openBadge challengeOpen">UGIBAJO VSE EKIPE</div>`:''}
   <div class="secretTermBox">
    <div class="secretHint">Telefon naj gleda samo podajalec.</div>
@@ -167,7 +170,8 @@ function renderCountdown(app){
  app.innerHTML=`
  ${gameTopbar(`<span class="badge compactModeBadge">${meta.icon} ${c.mode}</span>`)}
  <section class="card center stageCard countdownCard">
-  <div class="stageEyebrow">${esc(team.name)}${presenter?` · Podaja: ${esc(presenter)}`:''}</div>
+  <div class="stageEyebrow">${esc(team.name)}</div>
+  ${presenterHtml(presenter)}
   <div class="countdownLabel">PRIPRAVI SE</div>
   <div class="countdownNumber" id="countdownNumber">${remaining}</div>
   <div class="muted">Runda se začne samodejno.</div>
@@ -198,7 +202,8 @@ function renderTimer(app){
  app.innerHTML=`
  ${gameTopbar(state.openRound?`<span class="badge openBadge">OPEN</span>`:`<span class="badge compactModeBadge">${meta.icon} ${c.mode}</span>`)}
  <section class="card center stageCard timerCard">
-  <div class="stageEyebrow">${state.openRound?'Vse ekipe ugibajo':esc(team.name)}${presenter?` · Podaja: ${esc(presenter)}`:''}</div>
+  <div class="stageEyebrow">${state.openRound?'Vse ekipe ugibajo':esc(team.name)}</div>
+  ${presenterHtml(presenter)}
   <div class="timerRing ${remaining<=10?'low':''} ${remaining<=5?'urgent':''}" id="timerRing" style="--timer-progress:${progress*360}deg">
    <div class="timer" id="timer">${remaining}</div>
   </div>
@@ -213,6 +218,7 @@ function renderDraw(app){
  <div class="canvasScreen">
   <div class="canvasBar">
    <span class="badge ${state.openRound?'openBadge':''}">✏️ ${state.openRound?'OPEN · NARIŠI':'NARIŠI'}</span>
+   ${presenterHtml(teamPresenter(state.teams[state.current]))}
    <button class="secondary small" onclick="undoCanvas()">Razveljavi</button>
    <button class="secondary small" onclick="clearCanvas()">Počisti</button>
    <button class="secondary small" onclick="finishTimer()">Končaj</button>

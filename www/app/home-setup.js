@@ -22,20 +22,9 @@ function continueGame(){
  if(!pendingResumeScreen)return;
  state.screen=pendingResumeScreen;pendingResumeScreen=null;save();render();
 }
-function userPreferences(){
- return {duration:state.duration,gameLength:state.gameLength,bumping:state.bumping,sound:state.sound,vibration:state.vibration,countdown:state.countdown};
-}
-function newGameSetup(){
- const prefs=userPreferences();
- pendingResumeScreen=null;
- state=freshState();
- Object.assign(state,prefs);
- state.screen='setup';
- save();render();
-}
 function newGameFromHome(){
  if(pendingResumeScreen&&!confirm('Začnem novo igro? Trenutna igra bo izbrisana.'))return;
- newGameSetup();
+ editCurrentSetup();
 }
 function renderRules(app){
  app.innerHTML=`
@@ -130,7 +119,7 @@ function teamSetupHtml(t,i){
  return `<div class="teamSetupBlock" style="--team-color:${teamColor(i)}">
   <div class="teamRow">
    <div class="teamDot" style="background:${teamColor(i)}">${i+1}</div>
-   <input maxlength="40" autocomplete="off" aria-label="Ime ekipe ${i+1}" value="${esc(t.name)}" oninput="renameTeam(${i},this.value)">
+   <input maxlength="40" autocomplete="off" aria-label="Ime ekipe ${i+1}" placeholder="Ekipa ${i+1}" value="${esc(t.name)}" oninput="renameTeam(${i},this.value)">
   </div>
   <div class="memberEditor">
    <div class="memberEditorHeader">
@@ -140,11 +129,11 @@ function teamSetupHtml(t,i){
    ${members.length?`<div class="memberList">
     ${members.map((name,j)=>`<div class="memberRow">
      <span class="memberNumber">${j+1}</span>
-     <input maxlength="40" autocomplete="off" aria-label="Igralec ${j+1} v ekipi ${i+1}" value="${esc(name)}" oninput="renameTeamMember(${i},${j},this.value)">
+     <input maxlength="40" autocomplete="off" aria-label="Igralec ${j+1} v ekipi ${i+1}" placeholder="Igralec ${j+1}" value="${esc(name)}" oninput="renameTeamMember(${i},${j},this.value)">
      <button type="button" class="secondary memberRemove" aria-label="Odstrani igralca ${j+1}" onclick="removeTeamMember(${i},${j})">×</button>
     </div>`).join('')}
    </div>
-   <div class="settingHint">Podajalec se po vsaki rundi samodejno zamenja.</div>`
+   <div class="settingHint">Igralci so na vrsti po vrstnem redu na seznamu. Prazna polja se preskočijo.</div>`
    :`<div class="settingHint">Dodaj imena, če želiš samodejno rotacijo podajalca.</div>`}
   </div>
  </div>`;
@@ -194,8 +183,11 @@ function renderSetup(app){
 }
 function changeTeamCount(v){
  const n=Math.min(4,Math.max(2,Number(v)||2));
- while(state.teams.length<n)state.teams.push({name:`Ekipa ${state.teams.length+1}`,pos:0,members:[],presenterIndex:0});
- state.teams=state.teams.slice(0,n);save();render();
+ const teams=state.teams.concat(state.hiddenTeams);
+ while(teams.length<n)teams.push({name:`Ekipa ${teams.length+1}`,pos:0,members:[],presenterIndex:0});
+ state.teams=teams.slice(0,n);
+ state.hiddenTeams=teams.slice(n);
+ save();render();
 }
 function changeGameLength(v){
  const n=Number(v);
@@ -210,18 +202,18 @@ function setRoundDuration(v){
  state.duration=n;save();render();
 }
 function toggleBumping(){state.bumping=!state.bumping;save();render()}
-function renameTeam(i,v){state.teams[i].name=String(v).trim().slice(0,40)||`Ekipa ${i+1}`;save()}
+function renameTeam(i,v){state.teams[i].name=String(v).slice(0,40);save()}
 function addTeamMember(teamIndex){
  const team=state.teams[teamIndex];if(!team)return;
  if(!Array.isArray(team.members))team.members=[];
  if(team.members.length>=8)return;
- team.members.push(`Igralec ${team.members.length+1}`);
+ team.members.push('');
  team.presenterIndex=clamp(team.presenterIndex,0,team.members.length-1);
  save();render();
 }
 function renameTeamMember(teamIndex,memberIndex,value){
  const team=state.teams[teamIndex];
- if(!team||!Array.isArray(team.members)||!team.members[memberIndex])return;
+ if(!Array.isArray(team?.members)||!Number.isInteger(memberIndex)||memberIndex<0||memberIndex>=team.members.length)return;
  team.members[memberIndex]=String(value).slice(0,40);
  save();
 }
@@ -233,7 +225,9 @@ function removeTeamMember(teamIndex,memberIndex){
  save();render();
 }
 function cleanTeamMembers(){
- state.teams.forEach(team=>{
+ state.hiddenTeams=[];
+ state.teams.forEach((team,i)=>{
+  team.name=team.name.trim()||`Ekipa ${i+1}`;
   team.members=Array.isArray(team.members)
    ?team.members.map(name=>String(name||'').trim().slice(0,40)).filter(Boolean).slice(0,8)
    :[];

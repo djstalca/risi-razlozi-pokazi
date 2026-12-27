@@ -282,4 +282,4 @@ function renderWinner(app){
  </section>`;
  scheduleUndoExpiry();
 }
-function resetConfirm(){if(confirm('Začnem novo igro? Trenutna igra bo izbrisana.'))newGameSetup()}
+function resetConfirm(){if(confirm('Začnem novo igro? Trenutna igra bo izbrisana.'))editCurrentSetup()}

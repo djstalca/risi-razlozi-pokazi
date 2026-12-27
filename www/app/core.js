@@ -83,6 +83,7 @@ function freshState(){
    {name:'Ekipa 1',pos:0,members:[],presenterIndex:0},
    {name:'Ekipa 2',pos:0,members:[],presenterIndex:0}
   ],
+  hiddenTeams:[],
   current:0,
   duration:60,
   gameLength:48,
@@ -118,18 +119,23 @@ function normalizeState(raw){
  const next={...base,...raw,version:1};
  next.gameLength=VALID_GAME_LENGTHS.has(Number(raw.gameLength))?Number(raw.gameLength):48;
  const finish=next.gameLength+1;
- next.teams=Array.isArray(raw.teams)?raw.teams.slice(0,4).map((t,i)=>{
-  const members=Array.isArray(t?.members)
-   ?t.members.map(name=>String(name||'').trim().slice(0,40)).filter(Boolean).slice(0,8)
-   :[];
+ // A cleared field is still editable until the user starts the game.
+ const drafting=raw.screen==='setup'||PASSIVE_SCREENS.has(raw.screen);
+ function normalizeTeam(t,i){
+  const name=String(t?.name??`Ekipa ${i+1}`).slice(0,40);
+  const fields=Array.isArray(t?.members)?t.members.map(v=>String(v??'').slice(0,40)):[];
+  const members=(drafting?fields:fields.map(v=>v.trim()).filter(Boolean)).slice(0,8);
   return {
-   name:String(t?.name||`Ekipa ${i+1}`).trim().slice(0,40)||`Ekipa ${i+1}`,
+   name:drafting?name:name.trim()||`Ekipa ${i+1}`,
    pos:clamp(t?.pos,0,finish),
    members,
    presenterIndex:members.length?clamp(t?.presenterIndex,0,members.length-1):0
   };
- }):base.teams;
+ }
+ next.teams=Array.isArray(raw.teams)?raw.teams.slice(0,4).map(normalizeTeam):base.teams;
  while(next.teams.length<2)next.teams.push({name:`Ekipa ${next.teams.length+1}`,pos:0,members:[],presenterIndex:0});
+ next.hiddenTeams=drafting&&Array.isArray(raw.hiddenTeams)
+  ?raw.hiddenTeams.slice(0,4-next.teams.length).map((t,i)=>normalizeTeam(t,next.teams.length+i)):[];
  next.current=clamp(raw.current,0,next.teams.length-1);
  next.duration=VALID_DURATIONS.has(Number(raw.duration))?Number(raw.duration):60;
  next.bumping=raw.bumping!==false;
