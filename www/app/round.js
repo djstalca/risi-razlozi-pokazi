@@ -1,23 +1,6 @@
 function presenterHtml(presenter){
  return presenter?`<div class="presenterChip">Na vrsti <strong>${esc(presenter)}</strong></div>`:'';
 }
-function renderPrep(app){
- app.className='app stageApp';
- const t=state.teams[state.current],mode=modeForPosition(t.pos),meta=modeMeta(mode),presenter=teamPresenter(t);
- app.innerHTML=`
- ${gameTopbar(`<span class="badge compactModeBadge">${meta.icon} ${mode}</span>`)}
- <section class="card center stageCard difficultyCard">
-  <div class="stageEyebrow">${presenter?'Ekipa na potezi':'Na vrsti'}</div>
-  <h1>${esc(t.name)}</h1>
-  ${presenterHtml(presenter)}
-  <p class="muted">Koliko tvegate v tej rundi?</p>
-  <div class="difficultyGrid">
-   <button class="success diffButton" onclick="chooseDifficulty(3)"><b>3</b><span>LAHKA</span></button>
-   <button class="primary diffButton" onclick="chooseDifficulty(4)"><b>4</b><span>SREDNJA</span></button>
-   <button class="danger diffButton" onclick="chooseDifficulty(5)"><b>5</b><span>TEŽKA</span></button>
-  </div>
- </section>`;
-}
 function nextOpenFlag(){
  if(!Array.isArray(state.openBag)||state.openBag.length===0)state.openBag=shuffle([true,false,false,false,false,false]);
  return state.openBag.pop();
@@ -46,6 +29,9 @@ function chooseDifficulty(diff){
   alert('Za danes so porabljeni vsi pojmi te težavnosti in načina. Poskusi drugo težavnost.');
   return;
  }
+ clearResultUndo();
+ fullMapOpen=false;gameMenuOpen=false;
+ state.lastMove=null;
  state.roundDifficulty=Number(diff);
  state.openRound=nextOpenFlag();
  state.termSwapUsed=false;
@@ -78,12 +64,27 @@ function revealTerm(show,event){
  word.hidden=!show;
  button.classList.toggle('holding',show);
  button.setAttribute('aria-pressed',show?'true':'false');
- button.textContent=show?'SPUSTI, DA SKRIJEŠ POJEM':'PRITISNI IN DRŽI ZA POJEM';
+ button.textContent=show?'SPUSTI, DA SKRIJEŠ POJEM':button.dataset?.idleLabel||'PRITISNI IN DRŽI ZA POJEM';
 }
 function termRevealKey(event,show){
  if(![' ','Enter'].includes(event.key))return;
  event.preventDefault();
  revealTerm(show,event);
+}
+function revealButtonHtml(label){
+ return `<button
+    class="secondary revealTermButton"
+    id="revealTermButton"
+    data-idle-label="${label}"
+    aria-pressed="false"
+    oncontextmenu="return false"
+    onpointerdown="revealTerm(true,event)"
+    onpointerup="revealTerm(false,event)"
+    onpointercancel="revealTerm(false,event)"
+    onpointerleave="revealTerm(false,event)"
+    onkeydown="termRevealKey(event,true)"
+    onkeyup="termRevealKey(event,false)"
+   >${label}</button>`;
 }
 function replaceChallengeTerm(){
  if(state.termSwapUsed||!challengeTermSeen||!state.challenge)return;
@@ -110,18 +111,7 @@ function renderChallenge(app){
   <div class="secretTermBox">
    <div class="secretHint">Telefon naj gleda samo podajalec.</div>
    <div class="word secretWord" id="secretWord" hidden aria-live="polite">${esc(c.text)}</div>
-   <button
-    class="secondary revealTermButton"
-    id="revealTermButton"
-    aria-pressed="false"
-    oncontextmenu="return false"
-    onpointerdown="revealTerm(true,event)"
-    onpointerup="revealTerm(false,event)"
-    onpointercancel="revealTerm(false,event)"
-    onpointerleave="revealTerm(false,event)"
-    onkeydown="termRevealKey(event,true)"
-    onkeyup="termRevealKey(event,false)"
-   >PRITISNI IN DRŽI ZA POJEM</button>
+   ${revealButtonHtml('PRITISNI IN DRŽI ZA POJEM')}
    <div class="termSeenHint" id="termSeenHint">Najprej si oglej pojem</div>
    <div class="termSwapRow">
     ${state.termSwapUsed
@@ -200,33 +190,55 @@ function renderTimer(app){
  const remaining=state.remaining??state.duration;
  const progress=Math.max(0,Math.min(1,remaining/state.duration));
  app.innerHTML=`
- ${gameTopbar(state.openRound?`<span class="badge openBadge">OPEN</span>`:`<span class="badge compactModeBadge">${meta.icon} ${c.mode}</span>`)}
- <section class="card center stageCard timerCard">
-  <div class="stageEyebrow">${state.openRound?'Vse ekipe ugibajo':esc(team.name)}</div>
-  ${presenterHtml(presenter)}
-  <div class="timerRing ${remaining<=10?'low':''} ${remaining<=5?'urgent':''}" id="timerRing" style="--timer-progress:${progress*360}deg">
-   <div class="timer" id="timer">${remaining}</div>
+ ${gameTopbar(`<span class="badge compactModeBadge ${state.openRound?'openBadge':''}">${state.openRound?'OPEN · ':''}${meta.icon} ${c.mode}</span>`)}
+ <section class="center timerCard">
+  <div class="timerMain">
+   <div class="stageEyebrow">${state.openRound?'Vse ekipe ugibajo':esc(team.name)}</div>
+   ${presenterHtml(presenter)}
+   <div class="timerRing ${remaining<=10?'low':''} ${remaining<=5?'urgent':''}" id="timerRing" style="--timer-progress:${progress*360}deg">
+    <div class="timer" id="timer">${remaining}</div>
+   </div>
+   <div class="timerTerm">
+    <div class="word secretWord" id="secretWord" hidden>${esc(c.text)}</div>
+    <p class="muted timerRule">${meta.help}</p>
+   </div>
   </div>
-  <h2>Pojem je skrit</h2>
-  <p class="muted timerRule">${meta.help}</p>
-  <button class="secondary timerFinish" style="width:100%" onclick="finishTimer()">ZAKLJUČI PREJ</button>
+  <div class="timerControls">
+   ${revealButtonHtml('DRŽI ZA OGLED POJMA')}
+   <button class="success guessedButton" onclick="finishRoundEarly(true)">UGANILI<small>${state.openRound?'Izberi, katera ekipa':`+${c.difficulty} ${c.difficulty===5?'polj':'polja'}`}</small></button>
+   <button class="noPointsButton" onclick="finishRoundEarly(false)">Končaj brez točk</button>
+  </div>
  </section>`;
  startClock();
 }
+const CANVAS_ICONS={
+ close:'<path d="M6 6l12 12M18 6L6 18"/>',
+ undo:'<path d="M8 4L3 9l5 5M3 9h11a5.5 5.5 0 010 11h-3"/>',
+ clear:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'
+};
+function canvasIconButton(icon,label,onclick){
+ return `<button class="secondary canvasIcon" aria-label="${label}" title="${label}" onclick="${onclick}"><svg viewBox="0 0 24 24" aria-hidden="true">${CANVAS_ICONS[icon]}</svg></button>`;
+}
 function renderDraw(app){
+ const presenter=teamPresenter(state.teams[state.current]);
  app.innerHTML=`
  <div class="canvasScreen">
   <div class="canvasBar">
-   <span class="badge ${state.openRound?'openBadge':''}">✏️ ${state.openRound?'OPEN · NARIŠI':'NARIŠI'}</span>
-   ${presenterHtml(teamPresenter(state.teams[state.current]))}
-   <button class="secondary small" onclick="undoCanvas()">Razveljavi</button>
-   <button class="secondary small" onclick="clearCanvas()">Počisti</button>
-   <button class="secondary small" onclick="finishTimer()">Končaj</button>
+   ${canvasIconButton('close','Končaj brez točk','finishRoundEarly(false)')}
    <span class="canvasTimer" id="drawTimer">${state.remaining??state.duration}</span>
+   ${canvasIconButton('undo','Razveljavi','undoCanvas()')}
+   ${canvasIconButton('clear','Počisti','clearCanvas()')}
+   <button class="success canvasGuessed" onclick="finishRoundEarly(true)">UGANILI</button>
   </div>
-  <canvas id="drawCanvas" aria-label="Risalna površina"></canvas>
+  <div class="canvasArea">
+   <canvas id="drawCanvas" aria-label="Risalna površina"></canvas>
+   ${state.openRound||presenter?`<div class="canvasTag">${state.openRound?'<b>OPEN</b> ugibajo vsi':''}${presenter?`<span>Na vrsti <strong>${esc(presenter)}</strong></span>`:''}</div>`:''}
+  </div>
  </div>`;
- requestAnimationFrame(()=>{initCanvas();startClock()});
+ requestAnimationFrame(()=>{
+  if(state.screen!=='draw')return;
+  initCanvas();startClock();
+ });
 }
 function startClock(){tick();timerHandle=setInterval(tick,250)}
 function tick(){
@@ -249,5 +261,13 @@ function tick(){
   clearInterval(timerHandle);beep(420,.16);safeVibrate([160,80,160]);
   state.screen='result';state.timerEnd=null;save();render();
  }
+}
+// UGANILI scores the round in one tap; an OPEN round still asks which team guessed.
+function finishRoundEarly(guessed){
+ if(state.screen!=='timer'&&state.screen!=='draw')return;
+ if(state.openRound&&guessed){finishTimer();return}
+ clearInterval(timerHandle);
+ state.countdownEnd=null;state.timerEnd=null;state.remaining=null;
+ if(state.openRound)resolveOpen(-1);else resolveNormal(guessed);
 }
 function finishTimer(){clearInterval(timerHandle);state.screen='result';state.countdownEnd=null;state.timerEnd=null;save();render()}

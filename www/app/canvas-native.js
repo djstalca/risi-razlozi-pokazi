@@ -86,6 +86,7 @@ async function setupNativeIntegration(){
    }
    if(state.screen==='board'){
     if(typeof fullMapOpen!=='undefined'&&fullMapOpen){closeFullMap();return;}
+    if(gameMenuOpen){closeGameMenu();return;}
     pendingResumeScreen='board';state.screen='home';save();render();return;
    }
    if(state.screen==='countdown'){

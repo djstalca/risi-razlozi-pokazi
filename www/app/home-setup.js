@@ -38,6 +38,7 @@ function renderRules(app){
    <li><strong>Odštevanje 3–2–1</strong> lahko v nastavitvah vključiš ali izključiš. Ko je vključeno, se čas runde začne šele po odštevanju.</li>
    <li><strong>Igralci v ekipah</strong> so opcijski. Če vneseš imena, aplikacija po vsaki odigrani rundi samodejno zamenja podajalca.</li>
    <li><strong>Brez ponavljanja</strong>: isti pojem se na tej napravi isti koledarski dan ne prikaže dvakrat, tudi če začneš novo igro.</li>
+   <li><strong>Med rundo</strong> pritisni UGANILI, ko je pojem uganjen. Če ga podajalec pozabi, ga lahko pri razlaganju in kazanju znova pogleda tako, da drži gumb.</li>
    <li><strong>Drug pojem</strong>: pred začetkom runde lahko pojem enkrat zamenjaš. Tudi zavrnjeni pojem se tisti dan ne ponovi.</li>
    <li><strong>Dolžino igre</strong> izbereš pred začetkom: Hitra 30, Klasična 40 ali Dolga 48 polj.</li>
    <li><strong>OPEN runda</strong>: ugibajo vsi. Če ugane aktivna ekipa, dobi 6 polj. Če ugane druga ekipa, dobi 4 polja, aktivna pa 2.</li>
@@ -111,75 +112,73 @@ function renderPrivacy(app){
  </section>`;
 }
 
+// Average rounds per game from a simulation: 60 % of rounds succeed, difficulty is random.
+const EXPECTED_ROUNDS={2:{30:21,40:28,48:34},3:{30:28,40:38,48:46},4:{30:35,40:48,48:58}};
+let setupOpenTeam=null;
+
 function segmentButton(label,active,onclick,extra=''){
  return `<button type="button" class="segmentButton ${active?'active':''}" aria-pressed="${active?'true':'false'}" onclick="${onclick}">${label}${extra}</button>`;
 }
 function teamSetupHtml(t,i){
  const members=Array.isArray(t.members)?t.members:[];
+ const named=members.map(name=>name.trim()).filter(Boolean);
+ const open=setupOpenTeam===i;
  return `<div class="teamSetupBlock" style="--team-color:${teamColor(i)}">
   <div class="teamRow">
    <div class="teamDot" style="background:${teamColor(i)}">${i+1}</div>
    <input maxlength="40" autocomplete="off" aria-label="Ime ekipe ${i+1}" placeholder="Ekipa ${i+1}" value="${esc(t.name)}" oninput="renameTeam(${i},this.value)">
+   <button type="button" class="secondary small teamPlayersButton" aria-expanded="${open}" onclick="toggleTeamPlayers(${i})">${open?'Zapri':members.length?'Uredi':'+ Igralci'}</button>
   </div>
-  <div class="memberEditor">
+  ${open?`<div class="memberEditor">
    <div class="memberEditorHeader">
     <span>Igralci <small>(opcijsko)</small></span>
-    <button type="button" class="secondary small" onclick="addTeamMember(${i})" ${members.length>=8?'disabled':''}>${members.length?'+ IGRALEC':'DODAJ IGRALCE'}</button>
+    <button type="button" class="secondary small" onclick="addTeamMember(${i})" ${members.length>=8?'disabled':''}>+ IGRALEC</button>
    </div>
    ${members.length?`<div class="memberList">
     ${members.map((name,j)=>`<div class="memberRow">
      <span class="memberNumber">${j+1}</span>
-     <input maxlength="40" autocomplete="off" aria-label="Igralec ${j+1} v ekipi ${i+1}" placeholder="Igralec ${j+1}" value="${esc(name)}" oninput="renameTeamMember(${i},${j},this.value)">
+     <input id="member-${i}-${j}" maxlength="40" autocomplete="off" enterkeyhint="next" aria-label="Igralec ${j+1} v ekipi ${i+1}" placeholder="Igralec ${j+1}" value="${esc(name)}" oninput="renameTeamMember(${i},${j},this.value)" onkeydown="memberInputKey(event,${i},${j})">
      <button type="button" class="secondary memberRemove" aria-label="Odstrani igralca ${j+1}" onclick="removeTeamMember(${i},${j})">×</button>
     </div>`).join('')}
-   </div>
-   <div class="settingHint">Igralci so na vrsti po vrstnem redu na seznamu. Prazna polja se preskočijo.</div>`
-   :`<div class="settingHint">Dodaj imena, če želiš samodejno rotacijo podajalca.</div>`}
-  </div>
+   </div>`:''}
+   <div class="settingHint">Po vsaki rundi je na vrsti naslednji igralec s seznama. Prazna polja se preskočijo.</div>
+  </div>`
+  :named.length?`<div class="memberChips">${named.map(name=>`<span>${esc(name)}</span>`).join('')}</div>`:''}
  </div>`;
 }
 function renderSetup(app){
  app.className='app setupApp';
+ const rounds=EXPECTED_ROUNDS[state.teams.length];
  app.innerHTML=`
- ${gameTopbar(`<button class="secondary small" onclick="setScreen('home')">Nazaj</button>`)}
- <section class="card setupCard">
-  <h2>Nastavitev igre</h2>
-  <div class="stack setupStack">
-   <div class="setupGroup">
-    <div class="setupLabel">Število ekip</div>
-    <div class="segmented segmented3" role="group" aria-label="Število ekip">
-     ${[2,3,4].map(n=>segmentButton(String(n),state.teams.length===n,`changeTeamCount(${n})`)).join('')}
-    </div>
+ <div class="topbar inGameTopbar"><h1 class="setupTitle">Nova igra</h1><button class="secondary small" onclick="setScreen('home')">Nazaj</button></div>
+ <div class="setupStack">
+  <div class="setupLine">
+   <div class="setupLabel">Število ekip</div>
+   <div class="segmented segmented3" role="group" aria-label="Število ekip">
+    ${[2,3,4].map(n=>segmentButton(String(n),state.teams.length===n,`changeTeamCount(${n})`)).join('')}
    </div>
-   <div class="stack teamNames">
-    ${state.teams.map(teamSetupHtml).join('')}
-   </div>
-   <div class="setupGroup">
-    <div class="setupLabel">Dolžina igre</div>
-    <div class="segmented segmented3 gameLengthSegments" role="group" aria-label="Dolžina igre">
-     ${[
-       {value:30,label:'Hitra',sub:'30'},
-       {value:40,label:'Klasična',sub:'40'},
-       {value:48,label:'Dolga',sub:'48'}
-     ].map(o=>segmentButton(`<b>${o.label}</b><span>${o.sub} polj</span>`,state.gameLength===o.value,`changeGameLength(${o.value})`)).join('')}
-    </div>
-   </div>
-   <div class="setupGroup">
-    <div class="setupLabel">Čas runde</div>
-    <div class="segmented segmented4" role="group" aria-label="Čas runde">
-     ${[30,45,60,90].map(n=>segmentButton(`${n}<span>s</span>`,state.duration===n,`setRoundDuration(${n})`)).join('')}
-    </div>
-   </div>
-   <div class="settingRow">
-    <div>
-     <div class="setupLabel">Izbijanje nasprotnikov</div>
-     <div class="settingHint">Nasprotnik na istem polju gre eno polje nazaj.</div>
-    </div>
-    <button type="button" class="toggleSwitch ${state.bumping?'on':''}" role="switch" aria-checked="${state.bumping?'true':'false'}" aria-label="Izbijanje nasprotnikov" onclick="toggleBumping()"><span class="toggleKnob"></span></button>
-   </div>
-   <button class="primary setupStart" onclick="beginGame()">ZAČNI IGRO</button>
   </div>
- </section>`;
+  <div class="stack teamNames">
+   ${state.teams.map(teamSetupHtml).join('')}
+  </div>
+  <div class="segmented segmented3 gameLengthSegments" role="group" aria-label="Dolžina igre">
+   ${[30,40,48].map(n=>segmentButton(`<b>${gameLengthLabel(n)}</b><span>${n} polj</span><span>≈ ${rounds[n]} rund</span>`,state.gameLength===n,`changeGameLength(${n})`)).join('')}
+  </div>
+  <div class="setupLine">
+   <div class="setupLabel">Čas runde</div>
+   <div class="segmented segmented4" role="group" aria-label="Čas runde">
+    ${[30,45,60,90].map(n=>segmentButton(`${n} s`,state.duration===n,`setRoundDuration(${n})`)).join('')}
+   </div>
+  </div>
+  <div class="settingRow">
+   <div>
+    <div class="setupLabel">Izbijanje nasprotnikov</div>
+    <div class="settingHint">Nasprotnik na istem polju gre eno polje nazaj.</div>
+   </div>
+   <button type="button" class="toggleSwitch ${state.bumping?'on':''}" role="switch" aria-checked="${state.bumping?'true':'false'}" aria-label="Izbijanje nasprotnikov" onclick="toggleBumping()"><span class="toggleKnob"></span></button>
+  </div>
+ </div>
+ <div class="stickyActions"><button class="primary setupStart" onclick="beginGame()">ZAČNI IGRO</button></div>`;
 }
 function changeTeamCount(v){
  const n=Math.min(4,Math.max(2,Number(v)||2));
@@ -203,13 +202,32 @@ function setRoundDuration(v){
 }
 function toggleBumping(){state.bumping=!state.bumping;save();render()}
 function renameTeam(i,v){state.teams[i].name=String(v).slice(0,40);save()}
+function focusTeamMember(teamIndex,memberIndex){
+ document.getElementById(`member-${teamIndex}-${memberIndex}`)?.focus();
+}
+function toggleTeamPlayers(teamIndex){
+ const opening=setupOpenTeam!==teamIndex;
+ setupOpenTeam=opening?teamIndex:null;
+ if(opening&&!state.teams[teamIndex]?.members?.length){addTeamMember(teamIndex);return}
+ render();
+}
+function memberInputKey(event,teamIndex,memberIndex){
+ if(event.key!=='Enter')return;
+ event.preventDefault();
+ const members=state.teams[teamIndex]?.members||[];
+ if(memberIndex<members.length-1)focusTeamMember(teamIndex,memberIndex+1);
+ else if(members[memberIndex]?.trim()&&members.length<8)addTeamMember(teamIndex);
+ else event.target?.blur?.();
+}
 function addTeamMember(teamIndex){
  const team=state.teams[teamIndex];if(!team)return;
  if(!Array.isArray(team.members))team.members=[];
  if(team.members.length>=8)return;
  team.members.push('');
  team.presenterIndex=clamp(team.presenterIndex,0,team.members.length-1);
+ setupOpenTeam=teamIndex;
  save();render();
+ focusTeamMember(teamIndex,team.members.length-1);
 }
 function renameTeamMember(teamIndex,memberIndex,value){
  const team=state.teams[teamIndex];
@@ -269,6 +287,7 @@ function replaySameTeams(){
  state.screen='board';save();render();
 }
 function editCurrentSetup(){
+ setupOpenTeam=null;
  pendingResumeScreen=null;
  resetRoundData();
  state.screen='setup';save();render();

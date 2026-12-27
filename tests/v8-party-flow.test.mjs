@@ -86,7 +86,7 @@ test('the board and each round screen identify the current player after a full t
     const third=board();
     state.challenge={text:'test',difficulty:3,mode:'RAZLOŽI'};
     state.countdownEnd=Date.now()+3000;state.timerEnd=Date.now()+30000;
-    const stages=[renderPrep,renderChallenge,renderCountdown,renderTimer,renderDraw].map(fn=>{
+    const stages=[renderChallenge,renderCountdown,renderTimer,renderDraw].map(fn=>{
       fn(app);return app.innerHTML;
     });
     JSON.stringify([first,second,third,...stages]);
@@ -239,7 +239,8 @@ test('starting the next round clears result undo',()=>{
   const result=vm.runInContext(`
     state=freshState();
     state.undoResult={expiresAt:Date.now()+8000,snapshot:{}};
-    prepareRound();
+    pickTerm=()=>({text:'semafor',difficulty:3,mode:'RAZLOŽI'});
+    chooseDifficulty(3);
     state.undoResult===null;
   `,ctx);
   assert.equal(result,true);

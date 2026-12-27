@@ -22,6 +22,7 @@ let moveVisualPositions = null;
 let moveAnimationRunning = false;
 let moveAnimationHighlight = null;
 let challengeTermSeen = false;
+let turnLockedUntil = 0;
 
 function freshTeamStats(){
  return {
@@ -155,6 +156,8 @@ function normalizeState(raw){
   ?raw.undoResult
   :null;
  next.screen=VALID_SCREENS.has(raw.screen)?raw.screen:'home';
+ // Difficulty is chosen on the board; older saves may still point at the removed screen.
+ if(next.screen==='prep')next.screen='board';
  if(next.challenge){
   const c=next.challenge;
   if(!c||typeof c.text!=='string'||![3,4,5].includes(Number(c.difficulty))||!MODES.includes(c.mode))next.challenge=null;
@@ -312,7 +315,6 @@ function render(){
  if(state.screen==='privacy')return renderPrivacy(app);
  if(state.screen==='setup')return renderSetup(app);
  if(state.screen==='board')return renderBoard(app);
- if(state.screen==='prep')return renderPrep(app);
  if(state.screen==='challenge')return renderChallenge(app);
  if(state.screen==='countdown')return renderCountdown(app);
  if(state.screen==='timer')return renderTimer(app);

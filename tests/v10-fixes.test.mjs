@@ -109,13 +109,6 @@ test('Android back cannot be used to draw another term',async()=>{
   assert.deepEqual(JSON.parse(run('JSON.stringify([state.screen,state.challenge.text,state.termSwapUsed])')),['challenge','semafor',true]);
 });
 
-test('Android back from difficulty choice still returns to the board',async()=>{
-  const {run,back}=await createContext();
-  run(`state=freshState();state.screen='prep'`);
-  await back();
-  assert.equal(run('state.screen'),'board');
-});
-
 test('cells with three or four pawns use the compact layout',async()=>{
   const {run}=await createContext();
   const cell=n=>run(`state=freshState();changeTeamCount(${n});boardCell(0)`);

@@ -232,7 +232,7 @@ test('winner summary renders per-team statistics and hardest guess',()=>{
     state.stats.rounds=7;
     state.stats.openRounds=2;
     state.stats.teams[0]={rounds:4,normalWins:3,difficultyWins:{3:1,4:1,5:1},openGuesses:1,pointsEarned:18,hardest:{text:'gravitacija',difficulty:5,mode:'RAZLOŽI'}};
-    gameSummaryHtml(state.teams.map((t,i)=>({...t,i})));
+    state.winner=0;const app={};renderWinner(app);app.innerHTML;
   `,ctx);
   assert.match(html,/Povzetek igre/);
   assert.match(html,/7 rund/);
