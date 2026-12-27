@@ -52,6 +52,16 @@ jobs:
           "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
       - run: npm ci --no-audit --no-fund
       - run: npm run check
+      - name: Restore test signing key
+        env:
+          DEBUG_KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$DEBUG_KEYSTORE" ]; then
+            echo "::notice::Test signing key is not set. This APK will not install over earlier ones."
+            exit 0
+          fi
+          mkdir -p "$HOME/.android"
+          printf '%s' "$DEBUG_KEYSTORE" | base64 --decode > "$HOME/.android/debug.keystore"
       - run: npm run android:sync
       - run: npm run android:verify
       - name: Upload debug APK

@@ -49,6 +49,21 @@ android/app/build/outputs/bundle/release/app-release.aab
 
 Ob prvem uploadu v Play Console vključi Play App Signing. Upload key ostane tvoj ključ za prihodnje release builde; Googlov app-signing key pa Google varno upravlja za distribucijo uporabnikom.
 
+## 5. Ključ za testne APK-je
+
+Testni APK iz GitHub Actions je podpisan z ločenim testnim ključem, da se nova različica namesti čez prejšnjo. Ključ ni v repozitoriju:
+
+- datoteka je na razvojnem računalniku: `~/.android/risi-razlozi-pokazi-test.p12` (alias `androiddebugkey`, geslo `android`),
+- v GitHubu je shranjena kot Actions secret `ANDROID_DEBUG_KEYSTORE_BASE64`.
+
+Vrednost za secret kopiraš v odložišče s PowerShellom:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\.android\risi-razlozi-pokazi-test.p12")) | Set-Clipboard
+```
+
+Če secreta ni, gradnja uspe, vendar ima vsak APK drug podpis. Pred namestitvijo je treba prejšnjega odstraniti.
+
 ## Pravila
 
 - nikoli ne commitaj ključev ali gesel,
