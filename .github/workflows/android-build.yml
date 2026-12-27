@@ -62,6 +62,8 @@ jobs:
           fi
           mkdir -p "$HOME/.android"
           printf '%s' "$DEBUG_KEYSTORE" | base64 --decode > "$HOME/.android/debug.keystore"
+          # The runner sets XDG_CONFIG_HOME, which would send Gradle to another folder.
+          echo "ANDROID_USER_HOME=$HOME/.android" >> "$GITHUB_ENV"
       - run: npm run android:sync
       - run: npm run android:verify
       - name: Upload debug APK
