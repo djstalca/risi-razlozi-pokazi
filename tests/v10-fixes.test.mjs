@@ -78,7 +78,7 @@ test('a second finger adds no lines and the first finger keeps drawing',async()=
   assert.deepEqual(canvas.calls,[]);
   assert.equal(run('canvasHistory.length'),1);
   canvas.fire('pointermove',1,20,20);
-  assert.deepEqual(canvas.calls.map(c=>c[0]),['lineTo','stroke']);
+  assert.deepEqual(canvas.calls.map(c=>c[0]),['beginPath','moveTo','quadraticCurveTo','stroke']);
 });
 
 test('a missed pointerup does not lock the canvas',async()=>{
@@ -88,7 +88,57 @@ test('a missed pointerup does not lock the canvas',async()=>{
   canvas.calls.length=0;
   canvas.fire('pointerdown',7,60,60,true);
   canvas.fire('pointermove',7,70,70);
-  assert.ok(canvas.calls.some(c=>c[0]==='lineTo'&&c[1]===70));
+  assert.deepEqual(JSON.parse(run('JSON.stringify(canvasStrokes.at(-1).points)')),[[60,60],[70,70]]);
+});
+
+test('turning the phone keeps the proportions of the drawing and restores it',async()=>{
+  const {run,canvas}=await createContext();
+  const json=code=>JSON.parse(run(`JSON.stringify(${code})`));
+  run('initCanvas()');
+  canvas.fire('pointerdown',1,20,20);
+  canvas.fire('pointermove',1,280,280);
+  canvas.fire('pointerup',1,280,280);
+  const turn=(width,height)=>{canvas.getBoundingClientRect=()=>({left:0,top:0,width,height});run('fitCanvas()')};
+  turn(600,150);
+  const view=json('canvasView');
+  assert.ok(view.scale<1&&view.scale>0);
+  for(const [x,y] of json('canvasStrokes[0].points')){
+    assert.ok(x*view.scale+view.x>=0&&x*view.scale+view.x<=600);
+    assert.ok(y*view.scale+view.y>=0&&y*view.scale+view.y<=150);
+  }
+  turn(300,300);
+  assert.deepEqual(json('canvasView'),{scale:1,x:0,y:0});
+  assert.deepEqual(json('canvasStrokes[0].points'),[[20,20],[280,280]]);
+});
+
+test('a line drawn on a turned phone lands under the finger',async()=>{
+  const {run,canvas}=await createContext();
+  const json=code=>JSON.parse(run(`JSON.stringify(${code})`));
+  run('initCanvas()');
+  canvas.fire('pointerdown',1,20,20);
+  canvas.fire('pointermove',1,280,280);
+  canvas.fire('pointerup',1,280,280);
+  canvas.getBoundingClientRect=()=>({left:0,top:0,width:600,height:150});
+  run('fitCanvas()');
+  canvas.fire('pointerdown',1,400,60);
+  const {scale,x,y}=json('canvasView'),[px,py]=json('canvasStrokes[1].points[0]');
+  assert.ok(Math.abs(px*scale+x-400)<1e-6&&Math.abs(py*scale+y-60)<1e-6);
+});
+
+test('undo removes one stroke at a time and brings back a cleared drawing',async()=>{
+  const {run,canvas}=await createContext();
+  run('initCanvas()');
+  for(const x of [10,50]){canvas.fire('pointerdown',1,x,x);canvas.fire('pointerup',1,x,x)}
+  run('clearCanvas()');
+  assert.equal(run('canvasStrokes.length'),0);
+  assert.deepEqual([1,2,3,4].map(()=>run('undoCanvas();canvasStrokes.length')),[2,1,0,0]);
+});
+
+test('system bar icons follow the brightness of the screen',async()=>{
+  const {run}=await createContext();
+  run(`globalThis.styles=[];window.Capacitor.Plugins.SystemBars={setStyle:async({style})=>{styles.push(style)}};systemBarStyle=null`);
+  for(const screen of ['home','board','challenge','draw','result','board'])run(`state.screen='${screen}';syncSystemBars()`);
+  assert.deepEqual(JSON.parse(run('JSON.stringify(styles)')),['DARK','LIGHT','DARK']);
 });
 
 test('Android back keeps an unscored result and returns to it',async()=>{

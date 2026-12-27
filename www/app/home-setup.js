@@ -2,9 +2,11 @@ function renderHome(app){
  app.innerHTML=`
  ${topbar(`<button class="secondary small" onclick="setScreen('settings')">Nastavitve</button>`)}
  <section class="card hero homeHero">
-  <div class="badge">Slovenska družabna igra</div>
-  <div class="homeBrand">AKCIJA</div>
-  <h1>Riši, razloži, pokaži</h1>
+  <h1 class="homeTitle" aria-label="Riši, razloži, pokaži">
+   <span class="draw">${MODE_ICONS.draw}Riši</span>
+   <span class="explain">${MODE_ICONS.explain}Razloži</span>
+   <span class="act">${MODE_ICONS.act}Pokaži</span>
+  </h1>
   <p>Izberi 3, 4 ali 5 točk in pripelji svojo ekipo po izbrani igralni poti do cilja.</p>
   <div class="actions">
    ${pendingResumeScreen?`<button class="success" onclick="continueGame()">NADALJUJ IGRO</button>`:''}
@@ -12,10 +14,7 @@ function renderHome(app){
    <button class="secondary" onclick="setScreen('rules')">PRAVILA</button>
   </div>
  </section>
- <section class="card">
-  <strong>720 ročno izbranih slovenskih pojmov</strong>
-  <p class="muted">240 lahkih, 240 srednjih in 240 težkih. Težavnost je razvrščena posebej glede na način igre.</p>
- </section>
+ <p class="homeFacts"><strong>720 ročno izbranih slovenskih pojmov</strong>240 lahkih, 240 srednjih in 240 težkih.</p>
  <div class="footerNote">Samostojna slovenska družabna igra z originalno vsebino in oblikovanjem.</div>`;
 }
 function continueGame(){

@@ -50,6 +50,7 @@ function boardCell(pos,marks={}){
   meta?meta.cls:'',
   occupants.length?'occupied':'',
   occupants.length>2?'crowded':'',
+  marks[pos]?'reachable':'',
   currentHere?'activeSpot':'',
   landingHere?'moveLand':'',
   bumpedHere?'moveBump':''
@@ -156,9 +157,9 @@ function offscreenTeamsHtml(indexes){
 function fullBoardRows(){return logicalBoardRows().slice().reverse()}
 function modeLegendHtml(){
  return `<div class="modeLegend">
-  <span class="legendItem"><span class="legendMark" style="background:var(--explain)"></span>💬 Razloži</span>
-  <span class="legendItem"><span class="legendMark" style="background:var(--draw)"></span>✏️ Nariši</span>
-  <span class="legendItem"><span class="legendMark" style="background:var(--act)"></span>🙌 Pokaži</span>
+  <span class="legendItem"><span class="legendMark explain">${MODE_ICONS.explain}</span>Razloži</span>
+  <span class="legendItem"><span class="legendMark draw">${MODE_ICONS.draw}</span>Nariši</span>
+  <span class="legendItem"><span class="legendMark act">${MODE_ICONS.act}</span>Pokaži</span>
  </div>`;
 }
 function boardHtml(rows,{footer=modeLegendHtml(),full=false}={}){
@@ -294,7 +295,7 @@ function renderBoard(app){
     <span class="turnLabel">${animating?'Premik poteka':'Na vrsti'}${presenter?` · ${esc(t.name)}`:''}</span>
     <strong class="${presenter?'presenterName':''}">${esc(presenter||t.name)}</strong>
    </div>
-   <div class="badge">${meta.icon} ${mode}</div>
+   <div class="badge modeBadge ${meta.cls}">${meta.icon} ${mode}</div>
   </div>
   ${turnDifficultyHtml(animating)}
  </section>

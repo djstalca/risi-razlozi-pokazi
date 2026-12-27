@@ -286,10 +286,16 @@ function advancePresenter(teamIndex){
  team.presenterIndex=(clamp(team.presenterIndex,0,team.members.length-1)+1)%team.members.length;
 }
 function modeForPosition(pos){if(pos<=0)return 'RAZLOŽI';return MODES[(pos-1)%3]}
+function modeIcon(shape){return `<svg class="modeIcon" viewBox="0 0 24 24" aria-hidden="true">${shape}</svg>`}
+const MODE_ICONS={
+ explain:modeIcon('<path d="M4 3h16a2 2 0 012 2v10a2 2 0 01-2 2h-8l-6 5v-5H4a2 2 0 01-2-2V5a2 2 0 012-2z"/>'),
+ draw:modeIcon('<path d="M2.5 21.5l1.4-6L15.3 4.1a2.4 2.4 0 013.4 0l1.2 1.2a2.4 2.4 0 010 3.4L8.5 20.1z"/>'),
+ act:modeIcon('<circle cx="12" cy="4.4" r="3"/><path d="M2.6 5.7a1.6 1.6 0 012.5-2l4.5 5.4h4.8l4.5-5.4a1.6 1.6 0 012.5 2L16 12.2v8.7a1.6 1.6 0 01-3.2 0V17h-1.6v3.9a1.6 1.6 0 01-3.2 0v-8.7z"/>')
+};
 function modeMeta(mode){
- if(mode==='NARIŠI')return {icon:'✏️',cls:'draw',help:'Riši brez črk in številk. Ne govori in ne gestikuliraj.'};
- if(mode==='POKAŽI')return {icon:'🙌',cls:'act',help:'Brez govora, zvokov in predmetov. Na svoje dele telesa lahko pokažeš.'};
- return {icon:'💬',cls:'explain',help:'Opisuj z besedami, vendar ne uporabi pojma, njegovih delov ali izpeljank.'};
+ if(mode==='NARIŠI')return {icon:MODE_ICONS.draw,cls:'draw',help:'Riši brez črk in številk. Ne govori in ne gestikuliraj.'};
+ if(mode==='POKAŽI')return {icon:MODE_ICONS.act,cls:'act',help:'Brez govora, zvokov in predmetov. Na svoje dele telesa lahko pokažeš.'};
+ return {icon:MODE_ICONS.explain,cls:'explain',help:'Opisuj z besedami, vendar ne uporabi pojma, njegovih delov ali izpeljank.'};
 }
 function pluralSl(n,one,two,few,many){
  const rest=Math.abs(Number(n)||0)%100;
@@ -304,8 +310,18 @@ function safeVibrate(pattern){
  try{navigator.vibrate(pattern)}catch(e){}
 }
 
+// The clock and battery icons must stay readable on the bright round screens.
+const BRIGHT_SCREENS=new Set(['challenge','countdown','timer','draw','result']);
+let systemBarStyle=null;
+function syncSystemBars(){
+ const style=BRIGHT_SCREENS.has(state.screen)?'LIGHT':'DARK';
+ if(style===systemBarStyle)return;
+ systemBarStyle=style;
+ try{window.Capacitor?.Plugins?.SystemBars?.setStyle({style})?.catch?.(()=>{})}catch(e){}
+}
 function render(){
  clearInterval(timerHandle);
+ syncSystemBars();
  const app=document.getElementById('app');
  if(!app)return;
  app.className=state.screen==='draw'?'':'app';

@@ -1,20 +1,38 @@
 /* v1 UX polish: branding, private term reveal, movement feedback */
 
-.homeHero .homeBrand{
-  margin:18px 0 4px;
-  color:var(--accent);
-  font-size:12px;
-  font-weight:1000;
-  letter-spacing:.18em;
+.homeHero{padding:0;background:none;border:0}
+.homeTitle{display:grid;gap:8px}
+.homeHero .homeTitle{margin:6px 0 20px;font-size:clamp(34px,11vw,60px);line-height:1;letter-spacing:-.03em}
+.homeTitle span{
+  display:flex;align-items:center;gap:.4em;width:82%;padding:.36em .45em;border-radius:20px;
+  background:var(--mode);color:var(--ink);box-shadow:inset 0 -6px 0 #00000026
 }
-.homeHero h1{
-  font-size:clamp(36px,9vw,68px);
-  line-height:.98;
-  margin:0 0 14px;
-  letter-spacing:-.045em;
-  max-width:720px;
+.homeTitle span:nth-child(2){margin-left:9%}
+.homeTitle span:nth-child(3){margin-left:18%}
+.homeFacts{margin:0;color:var(--muted);font-size:14px;line-height:1.45;text-align:center}
+.homeFacts strong{display:block;color:var(--text)}
+
+/* A round takes over the whole screen in the colour of its field. */
+.modeStage{background:var(--mode);color:var(--ink)}
+body:has(.modeStage.explain){background:var(--explain)}
+body:has(.modeStage.draw){background:var(--draw)}
+body:has(.modeStage.act){background:var(--act)}
+.modeStage .muted,.modeStage .stageEyebrow,.modeStage .countdownLabel,.modeStage .secretHint,.modeStage .termSeenHint,.modeStage .noPointsButton{color:#14161acc}
+.modeStage .badge,.modeStage .presenterChip{background:var(--ink);border-color:transparent;color:var(--paper)}
+.modeStage .presenterChip strong{color:var(--mode)}
+.modeStage .card{background:var(--paper);border:0;box-shadow:0 7px 0 #00000026}
+.modeStage .countdownCard{background:none;box-shadow:none}
+.modeStage .secretTermBox{background:color-mix(in srgb,var(--mode) 38%,var(--paper));border:0}
+.modeStage .secretWord{background:#fff;color:var(--ink)}
+.modeStage .secondary{background:#ffffff8c;border-color:transparent;color:var(--ink)}
+.modeStage .card .secondary{background:#fff}
+.modeStage .resultTeam .secondary{background:color-mix(in srgb,var(--mode) 45%,var(--paper))}
+.modeStage .primary,.modeStage .guessedButton,.modeStage .revealTermButton.holding{background:var(--ink);color:var(--paper)}
+.modeStage button:focus-visible{outline-color:var(--ink)}
+.challengeMode{
+  display:flex;align-items:center;justify-content:center;gap:.3em;margin:2px 0 12px;
+  font-size:clamp(34px,11vw,52px);font-weight:1000;line-height:1;letter-spacing:-.02em
 }
-.homeHero p{max-width:680px}
 
 .challengeCard{overflow:hidden}
 .secretTermBox{
@@ -34,8 +52,6 @@
   margin:10px 0 16px;
   padding:18px 12px;
   border-radius:14px;
-  background:#f7f7f2;
-  color:#111318;
   user-select:none;
   -webkit-user-select:none;
 }
@@ -60,8 +76,7 @@
 .bumpedPawn{animation:pawnBump .58s ease-out}
 @keyframes boardArrive{from{transform:translateY(5px);opacity:.85}to{transform:translateY(0);opacity:1}}
 @keyframes cellLand{
-  0%{box-shadow:inset 0 0 0 3px var(--accent),0 0 0 0 #ffd54a99}
-  55%{box-shadow:inset 0 0 0 3px var(--accent),0 0 0 9px #ffd54a00}
+  0%,55%{box-shadow:inset 0 0 0 5px #fff}
   100%{}
 }
 @keyframes cellBump{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}50%{transform:translateX(3px)}75%{transform:translateX(-2px)}}
@@ -180,7 +195,7 @@ html{scroll-padding-bottom:96px}
 .presenterChip strong{color:var(--accent);font-size:20px;overflow-wrap:anywhere}
 .turnSummary .presenterName{color:var(--accent);font-size:22px}
 .turnLabel{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.challengeMeta,.stageEyebrow{overflow-wrap:anywhere}
+.stageEyebrow{overflow-wrap:anywhere}
 
 .settingRow{
   display:grid;
@@ -217,19 +232,6 @@ html{scroll-padding-bottom:96px}
 }
 
 .challengeApp{min-height:100dvh}
-.challengeMeta{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  max-width:100%;
-  padding:8px 12px;
-  border:1px solid var(--line);
-  border-radius:999px;
-  background:var(--panel2);
-  font-size:13px;
-  font-weight:900;
-  overflow-wrap:anywhere;
-}
 .challengeOpen{margin-top:10px}
 .challengeCard{max-width:680px;margin-inline:auto}
 .challengeCard .secretTermBox{margin:16px 0 12px}
@@ -275,7 +277,7 @@ html{scroll-padding-bottom:96px}
 .noPointsButton{min-height:46px;padding:8px;background:transparent;color:var(--muted);font-size:15px}
 .timerRing{
   --timer-progress:360deg;
-  --timer-ring-color:var(--accent);
+  --timer-ring-color:var(--ink);
   width:min(56vw,230px);
   aspect-ratio:1;
   margin:14px auto;
@@ -283,11 +285,11 @@ html{scroll-padding-bottom:96px}
   border-radius:50%;
   display:grid;
   place-items:center;
-  background:conic-gradient(var(--timer-ring-color) var(--timer-progress),#30343d 0);
-  box-shadow:0 10px 34px #0005;
+  background:conic-gradient(var(--timer-ring-color) var(--timer-progress),#14161a26 0);
   transition:background .2s linear,transform .2s ease;
 }
-.timerRing.low{--timer-ring-color:var(--danger)}
+.timerRing.low{--timer-ring-color:#c4121f}
+.timerRing .timer.low{color:#c4121f}
 .timerRing.urgent{animation:timerUrgent .72s ease-in-out infinite alternate}
 .timerRing .timer{
   width:100%;
@@ -295,7 +297,7 @@ html{scroll-padding-bottom:96px}
   border-radius:50%;
   display:grid;
   place-items:center;
-  background:var(--panel);
+  background:var(--paper);
   font-size:clamp(74px,22vw,126px);
 }
 .timerRule{line-height:1.4;max-width:560px;margin:0 auto}
@@ -313,8 +315,9 @@ html{scroll-padding-bottom:96px}
 }
 .undoResultBar button{min-height:34px;padding:6px 10px;white-space:nowrap}
 .winnerHead{
-  margin-bottom:12px;padding:18px 14px 16px;border-radius:22px;
-  background:var(--team-color,var(--accent));color:#14161a;font-size:15px;font-weight:800
+  --confetti:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='28'%3E%3Cg stroke='%2314161a' stroke-width='1.5'%3E%3Cpath fill='%23ffd54a' d='M8 12l9-4 3 7-9 4z'/%3E%3Ccircle fill='%23fff' cx='39' cy='18' r='4'/%3E%3Cpath fill='%236ec5ff' d='M60 7l8 5-4 7-8-5z'/%3E%3Cpath fill='%23ff8cab' d='M86 15l9 2-2 8-9-2z'/%3E%3Ccircle fill='%23ffd54a' cx='113' cy='10' r='4'/%3E%3Cpath fill='%23fff' d='M134 15l7-6 5 6-7 6z'/%3E%3C/g%3E%3C/svg%3E");
+  margin-bottom:12px;padding:34px 14px 32px;border-radius:22px;
+  background:var(--confetti) center 3px/150px 28px repeat-x,var(--confetti) calc(50% + 70px) calc(100% - 3px)/150px 28px repeat-x,var(--team-color,var(--accent));color:var(--ink);font-size:15px;font-weight:800
 }
 .winnerHead h1{margin:2px 0 4px;font-size:clamp(34px,11vw,56px);line-height:1;letter-spacing:-.03em;overflow-wrap:anywhere}
 .gameSummary{display:grid;gap:8px;margin-bottom:12px}
@@ -340,7 +343,7 @@ html{scroll-padding-bottom:96px}
   box-shadow:inset 0 0 0 2px var(--active-team-color,var(--accent));
 }
 .cell.activeSpot{
-  box-shadow:inset 0 0 0 3px var(--active-team-color,var(--accent)),0 0 0 2px color-mix(in srgb,var(--active-team-color,var(--accent)) 45%,transparent),0 10px 22px #0007;
+  box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 4px var(--ink);
 }
 .pawn.active{
   transform:scale(1.08);
@@ -348,12 +351,11 @@ html{scroll-padding-bottom:96px}
 }
 .turnCard{border-left:4px solid var(--active-team-color,var(--accent))}
 @keyframes teamPulse{
-  from{box-shadow:0 3px 10px #000a,0 0 0 0 color-mix(in srgb,var(--active-team-color,var(--accent)) 55%,transparent)}
-  to{box-shadow:0 3px 10px #000a,0 0 0 6px transparent}
+  from{box-shadow:0 0 0 2px var(--ink),0 0 0 2px #fff}
+  to{box-shadow:0 0 0 2px var(--ink),0 0 0 6px #ffffffb3}
 }
 
 @media(max-width:600px){
-  .homeHero h1{font-size:clamp(34px,11vw,54px)}
   .secretTermBox{padding:13px}
   .secretWord{padding:16px 10px}
   .teamSetupBlock{padding:8px}
@@ -362,7 +364,6 @@ html{scroll-padding-bottom:96px}
   .segmentButton{min-height:46px;padding:8px 5px;font-size:14px}
   .gameLengthSegments .segmentButton{min-height:54px}
   .challengeCard{padding:16px}
-  .challengeMeta{font-size:12px}
   .countdownNumber{font-size:clamp(110px,36vw,180px)}
   .timerRing{width:min(58vw,210px)}
 }

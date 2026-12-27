@@ -1,8 +1,8 @@
 const RESULT_UNDO_MS=8000;
 const TURN_LOCK_MS=400;
 function renderResult(app){
- app.className='app stageApp resultStageApp';
  const c=state.challenge;
+ app.className=`app stageApp resultStageApp modeStage ${modeMeta(c.mode).cls}`;
  if(state.openRound){
   app.innerHTML=`
   ${gameTopbar(`<span class="badge openBadge">OPEN RUNDA</span>`)}

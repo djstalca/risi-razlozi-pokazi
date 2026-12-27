@@ -1,72 +1,107 @@
 let canvasResizeTimer=null;
 
-function configureCanvasContext(c){
- const dpr=Math.max(1,window.devicePixelRatio||1);
- const ctx=c.getContext('2d');
- ctx.setTransform(dpr,0,0,dpr,0,0);
- ctx.lineWidth=5;
+const CANVAS_LINE_WIDTH=5;
+let canvasStrokes=[];
+let canvasView={scale:1,x:0,y:0};
+
+function midpoint(a,b){return[(a[0]+b[0])/2,(a[1]+b[1])/2]}
+// Segments meet halfway between points, which rounds off the corners.
+function drawStrokeSegment(ctx,points,i){
+ const from=i>1?midpoint(points[i-2],points[i-1]):points[0],to=midpoint(points[i-1],points[i]);
+ ctx.beginPath();ctx.moveTo(...from);ctx.quadraticCurveTo(...points[i-1],...to);ctx.stroke();
+}
+function drawStrokeEnd(ctx,points){
+ if(points.length<2)return;
+ ctx.beginPath();ctx.moveTo(...midpoint(points.at(-2),points.at(-1)));ctx.lineTo(...points.at(-1));ctx.stroke();
+}
+function drawStrokeStart(ctx,{points,width}){
+ ctx.lineWidth=width;
+ ctx.beginPath();ctx.arc(...points[0],width/2,0,Math.PI*2);ctx.fill();
+}
+function redrawCanvas(c){
+ const ctx=c.getContext('2d'),dpr=Math.max(1,window.devicePixelRatio||1),{scale,x,y}=canvasView;
+ ctx.setTransform(1,0,0,1,0,0);
+ ctx.clearRect(0,0,c.width,c.height);
+ ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*x,dpr*y);
  ctx.lineCap='round';
  ctx.lineJoin='round';
  ctx.strokeStyle='#111';
  ctx.fillStyle='#111';
- return {ctx,dpr};
-}
-function resizeCanvasPreserve(){
- const c=document.getElementById('drawCanvas');if(!c)return;
- const old=document.createElement('canvas');
- old.width=c.width;old.height=c.height;
- if(old.width&&old.height)old.getContext('2d').drawImage(c,0,0);
- const rect=c.getBoundingClientRect(),dpr=Math.max(1,window.devicePixelRatio||1);
- const nextW=Math.max(1,Math.floor(rect.width*dpr)),nextH=Math.max(1,Math.floor(rect.height*dpr));
- if(nextW===c.width&&nextH===c.height)return;
- c.width=nextW;c.height=nextH;
- const {ctx}=configureCanvasContext(c);
- if(old.width&&old.height){
-  ctx.save();
-  ctx.setTransform(1,0,0,1,0,0);
-  ctx.drawImage(old,0,0,old.width,old.height,0,0,c.width,c.height);
-  ctx.restore();
-  configureCanvasContext(c);
+ for(const stroke of canvasStrokes){
+  drawStrokeStart(ctx,stroke);
+  for(let i=1;i<stroke.points.length;i++)drawStrokeSegment(ctx,stroke.points,i);
+  drawStrokeEnd(ctx,stroke.points);
  }
+}
+// Keeps the drawing where it was made; only if it would be cut off is it moved or evenly shrunk.
+function canvasViewFor(strokes,width,height){
+ const points=strokes.flatMap(stroke=>stroke.points);
+ if(points.every(([x,y])=>x>=0&&x<=width&&y>=0&&y<=height))return{scale:1,x:0,y:0};
+ const range=axis=>points.reduce(([min,max],p)=>[Math.min(min,p[axis]),Math.max(max,p[axis])],[Infinity,-Infinity]);
+ const [minX,maxX]=range(0),[minY,maxY]=range(1),pad=8;
+ const scale=Math.min(1,(width-2*pad)/Math.max(1,maxX-minX),(height-2*pad)/Math.max(1,maxY-minY));
+ const offset=(min,max,size)=>scale<1?(size-(min+max)*scale)/2:clamp(0,pad-min,size-pad-max);
+ return{scale,x:offset(minX,maxX,width),y:offset(minY,maxY,height)};
+}
+function fitCanvas(){
+ const c=document.getElementById('drawCanvas');if(!c)return;
+ const rect=c.getBoundingClientRect(),dpr=Math.max(1,window.devicePixelRatio||1);
+ c.width=Math.max(1,Math.floor(rect.width*dpr));
+ c.height=Math.max(1,Math.floor(rect.height*dpr));
+ canvasView=canvasViewFor(canvasStrokes,rect.width,rect.height);
+ redrawCanvas(c);
 }
 function initCanvas(){
  const c=document.getElementById('drawCanvas');if(!c)return;
- resizeCanvasPreserve();
+ canvasHistory=[];canvasStrokes=[];
+ fitCanvas();
  const ctx=c.getContext('2d');
- canvasHistory=[];
- let activePointer=null;
- const point=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+ let activePointer=null,stroke=null;
+ const point=e=>{
+  const r=c.getBoundingClientRect(),{scale,x,y}=canvasView;
+  return[(clamp(e.clientX-r.left,0,r.width)-x)/scale,(clamp(e.clientY-r.top,0,r.height)-y)/scale];
+ };
  c.addEventListener('pointerdown',e=>{
   e.preventDefault();
   // One finger draws; a second finger or a palm must not add lines. A new primary
   // pointer always starts a stroke, so a missed pointerup cannot lock the canvas.
   if(activePointer!==null&&!e.isPrimary)return;
-  canvasHistory.push(c.toDataURL());activePointer=e.pointerId;
+  activePointer=e.pointerId;
   try{c.setPointerCapture(e.pointerId)}catch(_){}
-  const[x,y]=point(e);
-  ctx.beginPath();ctx.arc(x,y,ctx.lineWidth/2,0,Math.PI*2);ctx.fill();
-  ctx.beginPath();ctx.moveTo(x,y);
+  canvasHistory.push(canvasStrokes);
+  stroke={width:CANVAS_LINE_WIDTH/canvasView.scale,points:[point(e)]};
+  canvasStrokes=[...canvasStrokes,stroke];
+  drawStrokeStart(ctx,stroke);
  });
  c.addEventListener('pointermove',e=>{
-  if(e.pointerId!==activePointer)return;e.preventDefault();const[x,y]=point(e);ctx.lineTo(x,y);ctx.stroke();
+  if(e.pointerId!==activePointer||canvasStrokes.at(-1)!==stroke)return;
+  e.preventDefault();
+  const samples=e.getCoalescedEvents?.()||[];
+  for(const sample of samples.length?samples:[e]){
+   stroke.points.push(point(sample));
+   drawStrokeSegment(ctx,stroke.points,stroke.points.length-1);
+  }
  });
- const end=e=>{if(e.pointerId!==activePointer)return;activePointer=null;try{c.releasePointerCapture(e.pointerId)}catch(_){}};
+ const end=e=>{
+  if(e.pointerId!==activePointer)return;
+  activePointer=null;
+  if(canvasStrokes.at(-1)===stroke)drawStrokeEnd(ctx,stroke.points);
+  try{c.releasePointerCapture(e.pointerId)}catch(_){}
+ };
  c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
 }
 function clearCanvas(){
- const c=document.getElementById('drawCanvas');if(!c)return;
- canvasHistory.push(c.toDataURL());const ctx=c.getContext('2d');
- ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);ctx.restore();
- configureCanvasContext(c);
+ if(!canvasStrokes.length)return;
+ canvasHistory.push(canvasStrokes);canvasStrokes=[];
+ fitCanvas();
 }
 function undoCanvas(){
- const c=document.getElementById('drawCanvas');if(!c||!canvasHistory.length)return;
- const data=canvasHistory.pop(),img=new Image();
- img.onload=()=>{
-  const ctx=c.getContext('2d');ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);ctx.restore();
-  configureCanvasContext(c);
- };
- img.src=data;
+ if(!canvasHistory.length)return;
+ const restoring=!canvasStrokes.length;
+ canvasStrokes=canvasHistory.pop();
+ const c=document.getElementById('drawCanvas');if(!c)return;
+ // The phone may have been turned since the canvas was cleared.
+ if(restoring)fitCanvas();else redrawCanvas(c);
 }
 
 async function setupNativeIntegration(){
@@ -126,7 +161,7 @@ window.addEventListener('pagehide',save);
 window.addEventListener('resize',()=>{
  if(state.screen!=='draw')return;
  clearTimeout(canvasResizeTimer);
- canvasResizeTimer=setTimeout(resizeCanvasPreserve,120);
+ canvasResizeTimer=setTimeout(fitCanvas,120);
 });
 
 async function bootstrapApp(){

@@ -99,13 +99,14 @@ function replaceChallengeTerm(){
  save();render();
 }
 function renderChallenge(app){
- app.className='app challengeApp';
  const c=state.challenge,meta=modeMeta(c.mode),team=state.teams[state.current],presenter=teamPresenter(team);
+ app.className=`app challengeApp modeStage ${meta.cls}`;
  const pointsLabel=`${c.difficulty} ${c.difficulty===5?'TOČK':'TOČKE'}`;
  app.innerHTML=`
  ${gameTopbar(state.openRound?`<span class="badge openBadge">OPEN RUNDA</span>`:'')}
  <section class="card center challengeCard">
-  <div class="challengeMeta">${esc(team.name)} · ${meta.icon} ${c.mode} · ${pointsLabel}</div>
+  <div class="stageEyebrow">${esc(team.name)} · ${pointsLabel}</div>
+  <div class="challengeMode">${meta.icon}${c.mode}</div>
   ${presenterHtml(presenter)}
   ${state.openRound?`<div class="badge openBadge challengeOpen">UGIBAJO VSE EKIPE</div>`:''}
   <div class="secretTermBox">
@@ -154,8 +155,8 @@ function beginTimedRound(){
  save();render();
 }
 function renderCountdown(app){
- app.className='app stageApp countdownStageApp';
  const c=state.challenge,meta=modeMeta(c.mode),team=state.teams[state.current],presenter=teamPresenter(team);
+ app.className=`app stageApp countdownStageApp modeStage ${meta.cls}`;
  const remaining=Math.max(1,Math.ceil((state.countdownEnd-Date.now())/1000));
  app.innerHTML=`
  ${gameTopbar(`<span class="badge compactModeBadge">${meta.icon} ${c.mode}</span>`)}
@@ -185,8 +186,8 @@ function tickCountdown(){
  }
 }
 function renderTimer(app){
- app.className='app stageApp timerStageApp';
  const c=state.challenge,meta=modeMeta(c.mode),team=state.teams[state.current],presenter=teamPresenter(team);
+ app.className=`app stageApp timerStageApp modeStage ${meta.cls}`;
  const remaining=state.remaining??state.duration;
  const progress=Math.max(0,Math.min(1,remaining/state.duration));
  app.innerHTML=`
