@@ -8,6 +8,7 @@ function configureCanvasContext(c){
  ctx.lineCap='round';
  ctx.lineJoin='round';
  ctx.strokeStyle='#111';
+ ctx.fillStyle='#111';
  return {ctx,dpr};
 }
 function resizeCanvasPreserve(){
@@ -33,17 +34,23 @@ function initCanvas(){
  resizeCanvasPreserve();
  const ctx=c.getContext('2d');
  canvasHistory=[];
- let drawing=false;
+ let activePointer=null;
  const point=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
  c.addEventListener('pointerdown',e=>{
-  e.preventDefault();canvasHistory.push(c.toDataURL());drawing=true;
+  e.preventDefault();
+  // One finger draws; a second finger or a palm must not add lines. A new primary
+  // pointer always starts a stroke, so a missed pointerup cannot lock the canvas.
+  if(activePointer!==null&&!e.isPrimary)return;
+  canvasHistory.push(c.toDataURL());activePointer=e.pointerId;
   try{c.setPointerCapture(e.pointerId)}catch(_){}
-  const[x,y]=point(e);ctx.beginPath();ctx.moveTo(x,y);
+  const[x,y]=point(e);
+  ctx.beginPath();ctx.arc(x,y,ctx.lineWidth/2,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.moveTo(x,y);
  });
  c.addEventListener('pointermove',e=>{
-  if(!drawing)return;e.preventDefault();const[x,y]=point(e);ctx.lineTo(x,y);ctx.stroke();
+  if(e.pointerId!==activePointer)return;e.preventDefault();const[x,y]=point(e);ctx.lineTo(x,y);ctx.stroke();
  });
- const end=e=>{if(!drawing)return;drawing=false;ctx.closePath();try{c.releasePointerCapture(e.pointerId)}catch(_){}};
+ const end=e=>{if(e.pointerId!==activePointer)return;activePointer=null;try{c.releasePointerCapture(e.pointerId)}catch(_){}};
  c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
 }
 function clearCanvas(){
@@ -94,6 +101,10 @@ async function setupNativeIntegration(){
    }
    if(state.screen==='winner'){
     pendingResumeScreen=null;state.screen='home';save();render();return;
+   }
+   if(state.screen==='challenge'||state.screen==='result'){
+    // The drawn term and an unscored round must survive Back.
+    pendingResumeScreen=state.screen;state.screen='home';save();render();return;
    }
    state.challenge=null;
    state.roundDifficulty=null;

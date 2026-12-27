@@ -146,7 +146,7 @@ function gameSummaryHtml(ranking){
  const summary=normalizeStats(state.stats,state.teams.length);
  return `<section class="gameSummary">
   <div class="gameSummaryHeader">
-   <div><span class="stageEyebrow">Povzetek igre</span><strong>${summary.rounds} rund</strong></div>
+   <div><span class="stageEyebrow">Povzetek igre</span><strong>${summary.rounds} ${pluralSl(summary.rounds,'runda','rundi','runde','rund')}</strong></div>
    <span class="badge">OPEN: ${summary.openRounds}</span>
   </div>
   <div class="gameSummaryGrid">
@@ -156,7 +156,7 @@ function gameSummaryHtml(ranking){
      ?`<div class="summaryHardest"><span>Najtežji zadetek</span><strong>${stats.hardest.difficulty} · ${esc(stats.hardest.text)}</strong></div>`
      :`<div class="summaryHardest"><span>Najtežji zadetek</span><strong>—</strong></div>`;
     return `<div class="summaryTeamCard" style="--team-color:${teamColor(t.i)}">
-     <div class="summaryTeamTitle"><strong>${esc(t.name)}</strong><span>${stats.pointsEarned} točk</span></div>
+     <div class="summaryTeamTitle"><strong>${esc(t.name)}</strong><span>${stats.pointsEarned} ${pluralSl(stats.pointsEarned,'točka','točki','točke','točk')}</span></div>
      <div class="summaryMetrics">
       <span>Runde <b>${stats.rounds}</b></span>
       <span>Uspelo <b>${stats.normalWins}</b></span>

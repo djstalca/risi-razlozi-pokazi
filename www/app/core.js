@@ -288,6 +288,10 @@ function modeMeta(mode){
  if(mode==='POKAŽI')return {icon:'🙌',cls:'act',help:'Brez govora, zvokov in predmetov. Na svoje dele telesa lahko pokažeš.'};
  return {icon:'💬',cls:'explain',help:'Opisuj z besedami, vendar ne uporabi pojma, njegovih delov ali izpeljank.'};
 }
+function pluralSl(n,one,two,few,many){
+ const rest=Math.abs(Number(n)||0)%100;
+ return rest===1?one:rest===2?two:rest===3||rest===4?few:many;
+}
 function difficultyLabel(d){return d===3?'LAHKA':d===4?'SREDNJA':'TEŽKA'}
 function topbar(extra=''){return `<div class="topbar"><div class="logo">AKCIJA</div>${extra}</div>`}
 function gameTopbar(extra=''){return `<div class="topbar inGameTopbar"><div class="logo">AKCIJA</div>${extra}</div>`}

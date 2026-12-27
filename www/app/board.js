@@ -36,12 +36,13 @@ function boardCell(pos){
   isFinish?'finish':'',
   meta?meta.cls:'',
   occupants.length?'occupied':'',
+  occupants.length>2?'crowded':'',
   currentHere?'activeSpot':'',
   landingHere?'moveLand':'',
   bumpedHere?'moveBump':''
  ].filter(Boolean).join(' ');
  const pawns=occupants.length
-  ? `<div class="pawns ${occupants.length===1?'single':''}" aria-label="${occupants.map(o=>`${o.team.name} na polju ${isFinish?'cilj':pos}`).join(', ')}">
+  ? `<div class="pawns ${occupants.length===1?'single':''}" aria-label="${occupants.map(o=>`${esc(o.team.name)} na polju ${isFinish?'cilj':pos}`).join(', ')}">
       ${occupants.map(o=>{
        const moved=moveAnimationHighlight?.type==='move'&&moveAnimationHighlight.team===o.index;
        const bumped=moveAnimationHighlight?.type==='bump'&&moveAnimationHighlight.team===o.index;

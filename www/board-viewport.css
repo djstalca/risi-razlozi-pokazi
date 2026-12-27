@@ -79,3 +79,27 @@
  .boardViewportCard .legendItem{font-size:9px}
  .turnSummary .badge{font-size:11px}
 }
+
+/* Pawns must stay fully visible inside low cells. */
+.cell.occupied small{line-height:1}
+.cell.occupied .pawns{min-height:0;padding:0 2px;border:0}
+.boardViewportCard .cell.occupied .cellMode{font-size:12px}
+.fullMapBoard .cell.occupied .cellMode{font-size:10px}
+.cell.crowded{grid-template-rows:auto minmax(0,1fr)}
+.cell.crowded .cellMode{display:none}
+.cell.crowded .pawns{height:100%;grid-template-columns:repeat(2,auto);grid-template-rows:repeat(2,minmax(0,1fr));gap:1px 3px}
+.cell.crowded .pawn{width:auto;height:100%;max-height:23px;aspect-ratio:1}
+.cell.crowded .pawn.active{transform:none}
+
+/* Phone held sideways: board on the left, scores and turn on the right. */
+@media(orientation:landscape) and (max-height:500px){
+ .gameBoardScreen{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr) auto;gap:6px 8px}
+ .gameBoardScreen>.boardViewportCard{grid-column:1;grid-row:1/-1}
+ .gameBoardScreen>.topbar{grid-column:2;grid-row:1}
+ .gameBoardScreen>.scoreRow{grid-column:2;grid-row:2}
+ .gameBoardScreen>.compactNotice{grid-column:2;grid-row:3}
+ .gameBoardScreen>.undoResultBar{grid-column:2;grid-row:4}
+ .gameBoardScreen>.turnCard{grid-column:2;grid-row:6}
+ .fullMapBoard{overflow-y:auto}
+ .fullMapBoard .board{height:auto;grid-template-rows:repeat(var(--board-row-count,10),48px)}
+}
