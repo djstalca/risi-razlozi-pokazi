@@ -73,6 +73,11 @@ if (fs.existsSync(manifest)) {
   // Removing INTERNET provides an additional technical guarantee for Data Safety.
   m = m.replace(/\n\s*<uses-permission android:name="android\.permission\.INTERNET"\s*\/?>/g, '');
 
+  // navigator.vibrate() is silently ignored by the WebView without this normal permission.
+  if (!m.includes('android.permission.VIBRATE')) {
+    m = m.replace(/\n<\/manifest>/, '\n    <uses-permission android:name="android.permission.VIBRATE" />\n</manifest>');
+  }
+
   fs.writeFileSync(manifest, m);
 }
 

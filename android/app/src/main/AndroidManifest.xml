@@ -31,4 +31,6 @@
     </application>
 
     <!-- Permissions -->
+    <!-- Needed by navigator.vibrate(); normal permission, no user prompt. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

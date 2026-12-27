@@ -12,31 +12,46 @@
 .gameBoardApp .scoreRow.teams-2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .gameBoardApp .scoreRow.teams-3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .gameBoardApp .scoreRow.teams-4{grid-template-columns:repeat(2,minmax(0,1fr))}
-.gameBoardApp .score{min-width:0;padding:8px 9px;border-radius:14px;display:flex;align-items:center;justify-content:space-between;gap:5px;overflow:hidden}
-.gameBoardApp .score strong{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gameBoardApp .score span{font-size:11px;white-space:nowrap;flex:0 0 auto}
-.compactNotice{flex:0 0 auto;border-left:3px solid var(--ok);background:#15271b;border-radius:0 9px 9px 0;padding:6px 9px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.boardViewportCard{flex:1 1 0;min-height:0;margin:0;padding:10px;border-radius:18px;display:flex;flex-direction:column}
-.boardToolbar{height:34px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;font-size:12px;font-weight:850;color:var(--muted)}
-.mapButton{min-height:32px;padding:5px 9px;border-radius:10px;font-size:12px}
+.gameBoardApp .score{min-width:0;padding:5px 9px 5px 5px;border-radius:13px;display:flex;align-items:center;gap:7px;overflow:hidden}
+.miniPawn{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;color:#111;font-size:12px;font-style:normal;font-weight:1000}
+.gameBoardApp .score strong{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gameBoardApp .score span{font-size:12px;font-weight:800;white-space:nowrap;flex:0 0 auto}
+.boardActions{display:flex;gap:6px}
+.menuButton{min-width:44px;font-size:18px;line-height:1}
+.moveBar{flex:0 0 auto;display:flex;align-items:center;gap:8px;min-height:42px;padding:4px 4px 4px 11px;border-radius:12px;background:#15271b;font-size:12px;font-weight:700;line-height:1.3}
+.moveBar span{flex:1;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.moveBar button{flex:none;min-height:34px;padding:5px 11px;border-radius:9px;font-size:12px}
+.gameMenuOverlay{position:fixed;inset:0;z-index:240;background:rgba(8,9,12,.55)}
+.gameMenuPanel{position:absolute;top:calc(56px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));display:grid;gap:8px;min-width:210px;padding:10px;border-radius:18px;background:var(--panel);border:1px solid var(--line);box-shadow:0 18px 50px #000a}
+.gameMenuPanel button{text-align:left}
+.boardViewportCard{flex:1 1 0;min-height:0;margin:0;padding:8px;border-radius:18px;display:flex;flex-direction:column}
 .boardViewportCard .board{flex:1 1 auto;min-height:0;display:grid;grid-template-rows:repeat(var(--board-row-count,5),minmax(0,1fr));gap:4px;overflow:hidden}
 .boardViewportCard .boardRow{min-height:0;height:100%;gap:4px}
-.boardViewportCard .cell{height:100%;min-height:0;border-radius:9px;padding:3px}
-.boardViewportCard .cell small{font-size:9px}
-.boardViewportCard .cell .cellMode{font-size:17px}
+.boardViewportCard .cell{height:100%;min-height:0;border-radius:9px;padding:4px 5px 3px}
 .boardViewportCard .pawns{grid-template-columns:repeat(2,23px);gap:2px;padding:2px;min-height:23px;border-radius:9px}
 .boardViewportCard .pawns.single{grid-template-columns:23px}
 .boardViewportCard .pawn{width:23px;height:23px;font-size:10px}
 .boardViewportCard .modeLegend{flex:0 0 auto;justify-content:center;margin-top:6px;gap:7px}
-.boardViewportCard .legendItem{font-size:10px}
-.boardSpacer{visibility:hidden;pointer-events:none;border-color:transparent!important;background:transparent!important;box-shadow:none!important}
+.boardViewportCard .legendItem{font-size:11px}
+.boardSpacer{visibility:hidden;pointer-events:none}
 .turnCard{flex:0 0 auto;margin:0;padding:11px 12px;border-radius:18px}
 .turnSummary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;margin-bottom:9px;text-align:left}
 .turnSummary>div:first-child{min-width:0}
 .turnLabel{display:block;color:var(--muted);font-size:11px;font-weight:800;margin-bottom:2px}
 .turnSummary strong{display:block;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .turnSummary .badge{font-size:12px;padding:6px 9px;white-space:nowrap}
-.turnAction{width:100%;min-height:50px;padding:11px 16px}
+.turnDifficulty{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.turnDiffButton{min-height:58px;padding:6px 4px;line-height:1.1}
+.turnDiffButton b{display:block;font-size:24px}
+.turnDiffButton span{font-size:12px}
+.landing{grid-area:2/1/3/3;align-self:end;display:flex;flex-wrap:wrap;gap:2px;justify-content:center;z-index:1}
+.landing.inHeader{grid-area:1/2;align-self:center;flex-wrap:nowrap}
+.landing b{padding:1px 5px;border-radius:6px;background:var(--ink);font-size:13px;line-height:1.35}
+.landing.inHeader b{font-size:10px;padding:0 3px}
+.landing .points3{color:var(--ok)}.landing .points4{color:var(--accent)}.landing .points5{color:var(--danger)}
+.offscreenTeams{color:var(--muted);font-size:12px;font-weight:800}
+.offscreenTeams>span{display:inline-flex;align-items:center;gap:5px}
+.offscreenTeams .miniPawn{width:18px;height:18px;font-size:10px}
 .fullMapOverlay{position:fixed;inset:0;z-index:250;background:rgba(8,9,12,.97);padding:calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left))}
 .fullMapPanel{width:min(100%,620px);height:100%;margin:0 auto;display:flex;flex-direction:column;gap:7px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:9px;box-shadow:0 22px 70px #000a}
 .fullMapHeader{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px}
@@ -45,9 +60,11 @@
 .fullMapBoard{flex:1;min-height:0}
 .fullMapBoard .board{height:100%;display:grid;grid-template-rows:repeat(var(--board-row-count,10),minmax(0,1fr));gap:3px}
 .fullMapBoard .boardRow{min-height:0;gap:3px}
-.fullMapBoard .cell{height:100%;min-height:0;border-radius:7px;padding:2px;grid-template-rows:auto 1fr auto}
-.fullMapBoard .cell small{font-size:8px}
-.fullMapBoard .cell .cellMode{font-size:14px}
+.fullMapBoard .cell{height:100%;min-height:0;border-radius:7px;padding:3px 4px 2px}
+.fullMapBoard .cell small{font-size:10px}
+.fullMapBoard .cell .cellMode{font-size:15px}
+.fullMapBoard .cell.occupied .cellMode,.fullMapBoard .cell.reachable .cellMode{font-size:9px}
+.fullMapBoard .landing b{font-size:10px;padding:0 3px}
 .fullMapBoard .pawns{grid-template-columns:repeat(2,19px);gap:2px;padding:2px;min-width:19px;min-height:19px;border-radius:7px}
 .fullMapBoard .pawns.single{grid-template-columns:19px}
 .fullMapBoard .pawn{width:19px;height:19px;font-size:9px;border-width:1px}
@@ -58,24 +75,43 @@
  .gameBoardScreen{gap:5px}
  .gameBoardApp .topbar{min-height:36px}
  .gameBoardApp .logo{font-size:22px}
- .gameBoardApp .score{padding:6px 7px}
  .boardViewportCard{padding:7px}
- .boardToolbar{height:29px;margin-bottom:5px}
  .boardViewportCard .cell{min-height:0}
  .turnCard{padding:8px 9px}
  .turnSummary{margin-bottom:6px}
  .turnSummary strong{font-size:18px}
- .turnAction{min-height:44px;padding:9px 14px}
+ .turnDiffButton{min-height:50px}
 }
 @media(max-width:420px){
  .gameBoardApp .scoreRow.teams-3{grid-template-columns:repeat(3,minmax(0,1fr))}
- .gameBoardApp .scoreRow.teams-3 .score{padding-inline:6px}
- .gameBoardApp .scoreRow.teams-3 .score strong{font-size:10px}
- .gameBoardApp .scoreRow.teams-3 .score span{font-size:9px}
+ .gameBoardApp .scoreRow.teams-3 .score{padding-right:6px;gap:5px}
+ .gameBoardApp .scoreRow.teams-3 .score strong{font-size:12px}
 }
 @media(max-width:360px){
- .gameBoardApp .score strong{font-size:11px}
- .gameBoardApp .score span{font-size:10px}
- .boardViewportCard .legendItem{font-size:9px}
  .turnSummary .badge{font-size:11px}
+}
+
+/* Pawns must stay fully visible inside low cells. */
+.cell.occupied .pawns{min-height:0;padding:0 0 3px;border:0;background:none}
+.boardViewportCard .cell.crowded,.fullMapBoard .cell.crowded{padding-top:6px}
+.cell.crowded small{line-height:1}
+.cell.activeSpot:not(.crowded) small{padding:2px 0 0 2px}
+.cell.activeSpot .cellMode{margin:2px 2px 0 0}
+.cell.finish .landing b{padding:1px 3px;font-size:11px}
+.cell.crowded .cellMode{display:none}
+.cell.crowded small{grid-area:1/1/2/3;justify-self:center}
+.cell.crowded .pawns{height:100%;padding:4px 0 2px;grid-template-columns:repeat(2,auto);grid-template-rows:repeat(2,minmax(0,1fr));gap:3px 5px}
+.cell.crowded .pawn{width:auto;height:100%;max-height:23px;aspect-ratio:1}
+.cell.crowded .pawn.active{transform:none}
+
+/* Phone held sideways: board on the left, scores and turn on the right. */
+@media(orientation:landscape) and (max-height:500px){
+ .gameBoardScreen{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:6px 8px}
+ .gameBoardScreen>.boardViewportCard{grid-column:1;grid-row:1/-1}
+ .gameBoardScreen>.topbar{grid-column:2;grid-row:1}
+ .gameBoardScreen>.scoreRow{grid-column:2;grid-row:2}
+ .gameBoardScreen>.moveBar,.gameBoardScreen>.undoResultBar{grid-column:2;grid-row:3}
+ .gameBoardScreen>.turnCard{grid-column:2;grid-row:5}
+ .fullMapBoard{overflow-y:auto}
+ .fullMapBoard .board{height:auto;grid-template-rows:repeat(var(--board-row-count,10),48px)}
 }

@@ -22,6 +22,7 @@ let moveVisualPositions = null;
 let moveAnimationRunning = false;
 let moveAnimationHighlight = null;
 let challengeTermSeen = false;
+let turnLockedUntil = 0;
 
 function freshTeamStats(){
  return {
@@ -83,6 +84,7 @@ function freshState(){
    {name:'Ekipa 1',pos:0,members:[],presenterIndex:0},
    {name:'Ekipa 2',pos:0,members:[],presenterIndex:0}
   ],
+  hiddenTeams:[],
   current:0,
   duration:60,
   gameLength:48,
@@ -118,18 +120,23 @@ function normalizeState(raw){
  const next={...base,...raw,version:1};
  next.gameLength=VALID_GAME_LENGTHS.has(Number(raw.gameLength))?Number(raw.gameLength):48;
  const finish=next.gameLength+1;
- next.teams=Array.isArray(raw.teams)?raw.teams.slice(0,4).map((t,i)=>{
-  const members=Array.isArray(t?.members)
-   ?t.members.map(name=>String(name||'').trim().slice(0,40)).filter(Boolean).slice(0,8)
-   :[];
+ // A cleared field is still editable until the user starts the game.
+ const drafting=raw.screen==='setup'||PASSIVE_SCREENS.has(raw.screen);
+ function normalizeTeam(t,i){
+  const name=String(t?.name??`Ekipa ${i+1}`).slice(0,40);
+  const fields=Array.isArray(t?.members)?t.members.map(v=>String(v??'').slice(0,40)):[];
+  const members=(drafting?fields:fields.map(v=>v.trim()).filter(Boolean)).slice(0,8);
   return {
-   name:String(t?.name||`Ekipa ${i+1}`).trim().slice(0,40)||`Ekipa ${i+1}`,
+   name:drafting?name:name.trim()||`Ekipa ${i+1}`,
    pos:clamp(t?.pos,0,finish),
    members,
    presenterIndex:members.length?clamp(t?.presenterIndex,0,members.length-1):0
   };
- }):base.teams;
+ }
+ next.teams=Array.isArray(raw.teams)?raw.teams.slice(0,4).map(normalizeTeam):base.teams;
  while(next.teams.length<2)next.teams.push({name:`Ekipa ${next.teams.length+1}`,pos:0,members:[],presenterIndex:0});
+ next.hiddenTeams=drafting&&Array.isArray(raw.hiddenTeams)
+  ?raw.hiddenTeams.slice(0,4-next.teams.length).map((t,i)=>normalizeTeam(t,next.teams.length+i)):[];
  next.current=clamp(raw.current,0,next.teams.length-1);
  next.duration=VALID_DURATIONS.has(Number(raw.duration))?Number(raw.duration):60;
  next.bumping=raw.bumping!==false;
@@ -149,6 +156,8 @@ function normalizeState(raw){
   ?raw.undoResult
   :null;
  next.screen=VALID_SCREENS.has(raw.screen)?raw.screen:'home';
+ // Difficulty is chosen on the board; older saves may still point at the removed screen.
+ if(next.screen==='prep')next.screen='board';
  if(next.challenge){
   const c=next.challenge;
   if(!c||typeof c.text!=='string'||![3,4,5].includes(Number(c.difficulty))||!MODES.includes(c.mode))next.challenge=null;
@@ -277,10 +286,20 @@ function advancePresenter(teamIndex){
  team.presenterIndex=(clamp(team.presenterIndex,0,team.members.length-1)+1)%team.members.length;
 }
 function modeForPosition(pos){if(pos<=0)return 'RAZLOŽI';return MODES[(pos-1)%3]}
+function modeIcon(shape){return `<svg class="modeIcon" viewBox="0 0 24 24" aria-hidden="true">${shape}</svg>`}
+const MODE_ICONS={
+ explain:modeIcon('<path d="M4 3h16a2 2 0 012 2v10a2 2 0 01-2 2h-8l-6 5v-5H4a2 2 0 01-2-2V5a2 2 0 012-2z"/>'),
+ draw:modeIcon('<path d="M2.5 21.5l1.4-6L15.3 4.1a2.4 2.4 0 013.4 0l1.2 1.2a2.4 2.4 0 010 3.4L8.5 20.1z"/>'),
+ act:modeIcon('<circle cx="12" cy="4.4" r="3"/><path d="M2.6 5.7a1.6 1.6 0 012.5-2l4.5 5.4h4.8l4.5-5.4a1.6 1.6 0 012.5 2L16 12.2v8.7a1.6 1.6 0 01-3.2 0V17h-1.6v3.9a1.6 1.6 0 01-3.2 0v-8.7z"/>')
+};
 function modeMeta(mode){
- if(mode==='NARIŠI')return {icon:'✏️',cls:'draw',help:'Riši brez črk in številk. Ne govori in ne gestikuliraj.'};
- if(mode==='POKAŽI')return {icon:'🙌',cls:'act',help:'Brez govora, zvokov in predmetov. Na svoje dele telesa lahko pokažeš.'};
- return {icon:'💬',cls:'explain',help:'Opisuj z besedami, vendar ne uporabi pojma, njegovih delov ali izpeljank.'};
+ if(mode==='NARIŠI')return {icon:MODE_ICONS.draw,cls:'draw',help:'Riši brez črk in številk. Ne govori in ne gestikuliraj.'};
+ if(mode==='POKAŽI')return {icon:MODE_ICONS.act,cls:'act',help:'Brez govora, zvokov in predmetov. Na svoje dele telesa lahko pokažeš.'};
+ return {icon:MODE_ICONS.explain,cls:'explain',help:'Opisuj z besedami, vendar ne uporabi pojma, njegovih delov ali izpeljank.'};
+}
+function pluralSl(n,one,two,few,many){
+ const rest=Math.abs(Number(n)||0)%100;
+ return rest===1?one:rest===2?two:rest===3||rest===4?few:many;
 }
 function difficultyLabel(d){return d===3?'LAHKA':d===4?'SREDNJA':'TEŽKA'}
 function topbar(extra=''){return `<div class="topbar"><div class="logo">AKCIJA</div>${extra}</div>`}
@@ -291,8 +310,18 @@ function safeVibrate(pattern){
  try{navigator.vibrate(pattern)}catch(e){}
 }
 
+// The clock and battery icons must stay readable on the bright round screens.
+const BRIGHT_SCREENS=new Set(['challenge','countdown','timer','draw','result']);
+let systemBarStyle=null;
+function syncSystemBars(){
+ const style=BRIGHT_SCREENS.has(state.screen)?'LIGHT':'DARK';
+ if(style===systemBarStyle)return;
+ systemBarStyle=style;
+ try{window.Capacitor?.Plugins?.SystemBars?.setStyle({style})?.catch?.(()=>{})}catch(e){}
+}
 function render(){
  clearInterval(timerHandle);
+ syncSystemBars();
  const app=document.getElementById('app');
  if(!app)return;
  app.className=state.screen==='draw'?'':'app';
@@ -302,7 +331,6 @@ function render(){
  if(state.screen==='privacy')return renderPrivacy(app);
  if(state.screen==='setup')return renderSetup(app);
  if(state.screen==='board')return renderBoard(app);
- if(state.screen==='prep')return renderPrep(app);
  if(state.screen==='challenge')return renderChallenge(app);
  if(state.screen==='countdown')return renderCountdown(app);
  if(state.screen==='timer')return renderTimer(app);

@@ -1,7 +1,8 @@
 const RESULT_UNDO_MS=8000;
+const TURN_LOCK_MS=400;
 function renderResult(app){
- app.className='app stageApp resultStageApp';
  const c=state.challenge;
+ app.className=`app stageApp resultStageApp modeStage ${modeMeta(c.mode).cls}`;
  if(state.openRound){
   app.innerHTML=`
   ${gameTopbar(`<span class="badge openBadge">OPEN RUNDA</span>`)}
@@ -143,31 +144,31 @@ function recordOpenRoundStats(active,guesser){
  }
 }
 function gameSummaryHtml(ranking){
- const summary=normalizeStats(state.stats,state.teams.length);
- return `<section class="gameSummary">
-  <div class="gameSummaryHeader">
-   <div><span class="stageEyebrow">Povzetek igre</span><strong>${summary.rounds} rund</strong></div>
-   <span class="badge">OPEN: ${summary.openRounds}</span>
-  </div>
-  <div class="gameSummaryGrid">
-   ${ranking.map(t=>{
-    const stats=summary.teams[t.i]||freshTeamStats();
-    const hardest=stats.hardest
-     ?`<div class="summaryHardest"><span>Najtežji zadetek</span><strong>${stats.hardest.difficulty} · ${esc(stats.hardest.text)}</strong></div>`
-     :`<div class="summaryHardest"><span>Najtežji zadetek</span><strong>—</strong></div>`;
-    return `<div class="summaryTeamCard" style="--team-color:${teamColor(t.i)}">
-     <div class="summaryTeamTitle"><strong>${esc(t.name)}</strong><span>${stats.pointsEarned} točk</span></div>
-     <div class="summaryMetrics">
-      <span>Runde <b>${stats.rounds}</b></span>
-      <span>Uspelo <b>${stats.normalWins}</b></span>
-      <span>OPEN <b>${stats.openGuesses}</b></span>
-      <span>3 / 4 / 5 <b>${stats.difficultyWins[3]} / ${stats.difficultyWins[4]} / ${stats.difficultyWins[5]}</b></span>
-     </div>
-     ${hardest}
-    </div>`;
-   }).join('')}
-  </div>
+ const summary=normalizeStats(state.stats,state.teams.length),finish=finishPosition();
+ return `<section class="gameSummary" aria-label="Povzetek igre">
+  ${ranking.map((t,place)=>{
+   const stats=summary.teams[t.i]||freshTeamStats();
+   return `<details class="summaryTeam">
+    <summary>
+     ${teamDotHtml(t.i)}
+     <strong>${place+1}. ${esc(t.name)}</strong>
+     <b>${t.pos>=finish?'CILJ':t.pos}</b>
+     <span>${stats.hardest?`Najtežji: ${esc(stats.hardest.text)}`:'Brez zadetka'}</span>
+     <span>${stats.pointsEarned} ${pluralSl(stats.pointsEarned,'točka','točki','točke','točk')}</span>
+    </summary>
+    <div class="summaryMetrics">
+     <span>Runde <b>${stats.rounds}</b></span>
+     <span>Uspelo <b>${stats.normalWins}</b></span>
+     <span>OPEN <b>${stats.openGuesses}</b></span>
+     <span>3 / 4 / 5 <b>${stats.difficultyWins[3]} / ${stats.difficultyWins[4]} / ${stats.difficultyWins[5]}</b></span>
+    </div>
+   </details>`;
+  }).join('')}
  </section>`;
+}
+function gameLengthSummary(){
+ const summary=normalizeStats(state.stats,state.teams.length);
+ return `${summary.rounds} ${pluralSl(summary.rounds,'runda','rundi','runde','rund')} · OPEN: ${summary.openRounds}`;
 }
 function applyMove(idx,points,allowBump){
  const finish=finishPosition();
@@ -254,6 +255,7 @@ function resolveOpen(idx){
  nextTurn();
 }
 function nextTurn(){
+ turnLockedUntil=Date.now()+TURN_LOCK_MS;
  challengeTermSeen=false;
  state.current=(state.current+1)%state.teams.length;
  state.challenge=null;state.roundDifficulty=null;state.openRound=false;state.termSwapUsed=false;state.countdownEnd=null;state.remaining=null;state.timerEnd=null;
@@ -263,23 +265,18 @@ function finishGame(idx){state.winner=idx;state.screen='winner';save();render()}
 function renderWinner(app){
  app.className='app winnerApp';
  const ranking=state.teams.map((t,i)=>({...t,i})).sort((a,b)=>b.pos-a.pos);
- const finish=finishPosition();
  app.innerHTML=`
- ${gameTopbar()}
- <section class="card center hero winnerCard">
-  <div class="confetti">★ ★ ★</div>
-  <div class="badge">ZMAGOVALEC</div>
+ <section class="winnerHead center" style="--team-color:${teamColor(state.winner)}">
+  <span>Zmagala je ekipa</span>
   <h1>${esc(state.teams[state.winner].name)}</h1>
-  <div class="stack winnerRanking">
-   ${ranking.map((t,i)=>`<div class="score"><strong>${i+1}. ${esc(t.name)}</strong><span>${t.pos>=finish?'CILJ':`${t.pos} / ${activeBoardFields()}`}</span></div>`).join('')}
-  </div>
-  ${gameSummaryHtml(ranking)}
+  <span>${gameLengthSummary()}</span>
+ </section>
+ ${gameSummaryHtml(ranking)}
+ <div class="stickyActions">
   ${undoResultHtml()}
-  <div class="stack">
-   <button class="primary" style="width:100%" onclick="replaySameTeams()">PONOVI Z ISTIMI EKIPAMI</button>
-   <button class="secondary" style="width:100%" onclick="editCurrentSetup()">SPREMENI NASTAVITVE</button>
-  </div>
- </section>`;
+  <button class="primary" onclick="replaySameTeams()">REVANŠA</button>
+  <button class="secondary" onclick="editCurrentSetup()">SPREMENI EKIPE</button>
+ </div>`;
  scheduleUndoExpiry();
 }
-function resetConfirm(){if(confirm('Začnem novo igro? Trenutna igra bo izbrisana.'))newGameSetup()}
+function resetConfirm(){if(confirm('Začnem novo igro? Trenutna igra bo izbrisana.'))editCurrentSetup()}

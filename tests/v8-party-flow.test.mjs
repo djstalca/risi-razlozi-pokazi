@@ -36,6 +36,66 @@ function createContext(){
   return context;
 }
 
+test('clearing, retyping and adding players preserves names and settings after reload',()=>{
+  const ctx=createContext();
+  const result=JSON.parse(vm.runInContext(`
+    newGameFromHome();
+    renameTeam(0,'Modri');
+    renameTeam(1,'Rdeči');
+    addTeamMember(0);
+    renameTeamMember(0,0,'Igralec 1');
+    renameTeamMember(0,0,'');
+    renameTeamMember(0,0,'Ana');
+    addTeamMember(0);
+    renameTeamMember(0,1,'Luka');
+    addTeamMember(0);
+    changeTeamCount(4);
+    renameTeam(3,'Zeleni');
+    addTeamMember(3);
+    renameTeamMember(3,0,'Eva');
+    changeTeamCount(2);
+    toggleBumping(); setRoundDuration(45); changeGameLength(30);
+    setScreen('home');
+    state=prepareLoadedState(readCachedState());
+    newGameFromHome();
+    changeTeamCount(4);
+    const draft=[...state.teams[0].members];
+    beginGame();
+    JSON.stringify({draft,names:state.teams.map(t=>t.name),rosters:state.teams.map(t=>t.members),
+      duration:state.duration,bumping:state.bumping,length:state.gameLength});
+  `,ctx));
+  assert.deepEqual(result,{draft:['Ana','Luka',''],names:['Modri','Rdeči','Ekipa 3','Zeleni'],
+    rosters:[['Ana','Luka'],[],[],['Eva']],duration:45,bumping:false,length:30});
+});
+
+test('the board and each round screen identify the current player after a full turn',()=>{
+  const ctx=createContext();
+  const screens=JSON.parse(vm.runInContext(`
+    state=freshState();
+    state.teams[0].members=['Ana','Maja & Žan'];
+    state.teams[1].members=['Ivo'];
+    beginGame();
+    const app={};
+    const board=()=>{renderBoard(app);return app.innerHTML};
+    const first=board();
+    state.challenge={text:'test',difficulty:3,mode:'RAZLOŽI'};
+    resolveNormal(false);
+    const second=board();
+    state.challenge={text:'test',difficulty:3,mode:'RAZLOŽI'};
+    resolveNormal(false);
+    const third=board();
+    state.challenge={text:'test',difficulty:3,mode:'RAZLOŽI'};
+    state.countdownEnd=Date.now()+3000;state.timerEnd=Date.now()+30000;
+    const stages=[renderChallenge,renderCountdown,renderTimer,renderDraw].map(fn=>{
+      fn(app);return app.innerHTML;
+    });
+    JSON.stringify([first,second,third,...stages]);
+  `,ctx));
+  assert.match(screens[0],/Na vrsti · Ekipa 1[\s\S]*>Ana<\/strong>/);
+  assert.match(screens[1],/Na vrsti · Ekipa 2[\s\S]*>Ivo<\/strong>/);
+  for(const screen of screens.slice(2))assert.match(screen,/Na vrsti[\s\S]*>Maja &amp; Žan<\/strong>/);
+});
+
 test('countdown preference defaults on and can be disabled',()=>{
   const ctx=createContext();
   assert.equal(vm.runInContext('freshState().countdown',ctx),true);
@@ -179,7 +239,8 @@ test('starting the next round clears result undo',()=>{
   const result=vm.runInContext(`
     state=freshState();
     state.undoResult={expiresAt:Date.now()+8000,snapshot:{}};
-    prepareRound();
+    pickTerm=()=>({text:'semafor',difficulty:3,mode:'RAZLOŽI'});
+    chooseDifficulty(3);
     state.undoResult===null;
   `,ctx);
   assert.equal(result,true);
